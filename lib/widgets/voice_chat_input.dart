@@ -41,8 +41,8 @@ class _VoiceChatInputState extends State<VoiceChatInput> {
     if (!started && mounted) {
       setState(() => _holdingMic = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Microphone permission is required to speak.'),
+        const SnackBar(
+          content: Text('Microphone permission is required to speak.'),
           action: SnackBarAction(
             label: 'Settings',
             onPressed: openAppSettings,
