@@ -30,6 +30,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Generate Android runner files while preserving custom Manifest
         run: |
           cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml
@@ -52,7 +55,15 @@ jobs:
         run: flutter test
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: |
+          for attempt in 1 2 3; do
+            flutter build apk --release && break
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Gradle build failed (attempt $attempt/3), retrying in 15s..."
+            sleep 15
+          done
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
