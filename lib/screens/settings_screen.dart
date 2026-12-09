@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../state/tutor_controller.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -14,6 +17,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _keyController;
   bool _obscureKey = true;
   bool _testingKey = false;
+  bool _checkingUpdate = false;
+  String? _updateStatus;
+  String? _latestApkUrl;
   PermissionStatus? _micStatus;
 
   @override
@@ -75,6 +81,62 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } finally {
       if (mounted) setState(() => _testingKey = false);
     }
+  }
+
+  Future<void> _checkForUpdate() async {
+    setState(() {
+      _checkingUpdate = true;
+      _updateStatus = null;
+      _latestApkUrl = null;
+    });
+
+    try {
+      final uri = Uri.parse(
+        'https://api.github.com/repos/DhigveerrajuG/Bheeshmam/releases/tags/latest',
+      );
+      final resp = await http.get(
+        uri,
+        headers: {'Accept': 'application/vnd.github+json'},
+      );
+      if (resp.statusCode != 200) {
+        setState(() {
+          _updateStatus = 'No published APK release found yet on GitHub.';
+        });
+        return;
+      }
+
+      final data = jsonDecode(resp.body) as Map<String, dynamic>;
+      final publishedAt = (data['published_at'] ?? '').toString();
+      final assets = (data['assets'] as List<dynamic>? ?? []);
+      String? apkUrl;
+      for (final asset in assets) {
+        final map = asset as Map<String, dynamic>;
+        if ((map['name'] ?? '').toString().endsWith('.apk')) {
+          apkUrl = map['browser_download_url']?.toString();
+          break;
+        }
+      }
+
+      setState(() {
+        _latestApkUrl = apkUrl;
+        _updateStatus = apkUrl != null
+            ? 'Latest build available (published ${publishedAt.split('T').first}).'
+            : 'Release found, but no APK asset attached yet.';
+      });
+    } catch (_) {
+      setState(() {
+        _updateStatus = 'Could not reach GitHub to check for updates.';
+      });
+    } finally {
+      if (mounted) setState(() => _checkingUpdate = false);
+    }
+  }
+
+  Future<void> _downloadLatestApk() async {
+    final url = _latestApkUrl;
+    if (url == null) return;
+    final uri = Uri.parse(url);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   @override
@@ -139,6 +201,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.record_voice_over_rounded),
+            title: const Text('Auto-Speak AI Replies'),
+            subtitle: const Text(
+              'Automatically read AI tutor replies aloud like ChatGPT Voice',
+            ),
+            value: controller.autoSpeak,
+            onChanged: (_) => controller.toggleAutoSpeak(),
+          ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.mic_rounded),
@@ -178,6 +250,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: const Icon(Icons.delete_outline_rounded),
             label: const Text('Clear Free Chat History'),
           ),
+          const Divider(height: 36),
+          Text(
+            'App Updates (GitHub)',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Whenever you push to main on GitHub, a new APK is built automatically.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _checkingUpdate ? null : _checkForUpdate,
+            icon: _checkingUpdate
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.system_update_rounded),
+            label: Text(_checkingUpdate ? 'Checking...' : 'Check for Update'),
+          ),
+          if (_updateStatus != null) ...[
+            const SizedBox(height: 8),
+            Text(_updateStatus!, style: theme.textTheme.bodySmall),
+          ],
+          if (_latestApkUrl != null) ...[
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: _downloadLatestApk,
+              icon: const Icon(Icons.download_rounded),
+              label: const Text('Download Latest APK'),
+            ),
+          ],
         ],
       ),
     );

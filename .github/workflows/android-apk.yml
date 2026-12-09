@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -54,3 +57,12 @@ jobs:
           name: bheeshma-tutor-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+
+      - name: Publish rolling latest APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Android Build
+          body: Automatic build from commit ${{ github.sha }}
+          files: build/app/outputs/flutter-apk/app-release.apk
+          make_latest: true

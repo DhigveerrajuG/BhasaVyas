@@ -91,6 +91,17 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           IconButton(
+            onPressed: controller.toggleAutoSpeak,
+            icon: Icon(
+              controller.autoSpeak
+                  ? Icons.volume_up_rounded
+                  : Icons.volume_off_rounded,
+            ),
+            tooltip: controller.autoSpeak
+                ? 'Auto-Speak Replies: ON'
+                : 'Auto-Speak Replies: OFF',
+          ),
+          IconButton(
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SettingsScreen()),

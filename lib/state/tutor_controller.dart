@@ -14,6 +14,10 @@ class TutorController extends ChangeNotifier {
   static const _kApiKeyPref = 'gemini_api_key';
   static const _kLanguagePref = 'tutor_language';
   static const _kLevelPref = 'proficiency_level';
+  static const _kAutoSpeakPref = 'auto_speak_replies';
+  static const _kSpeechInputModePref = 'speech_input_mode';
+  static const _kFreeChatHistoryPref = 'free_chat_history';
+  static const _kRoleplayHistoryPrefix = 'roleplay_history_';
 
   final GeminiService _gemini = GeminiService();
   final SpeechService speech = SpeechService();
@@ -21,6 +25,7 @@ class TutorController extends ChangeNotifier {
   TutorLanguage _language = TutorLanguage.kannada;
   ProficiencyLevel _level = ProficiencyLevel.beginner;
   SpeechInputMode _speechInputMode = SpeechInputMode.targetLanguage;
+  bool _autoSpeak = true;
   String _apiKey = '';
 
   final List<ChatMessage> _freeChatMessages = [];
@@ -39,6 +44,7 @@ class TutorController extends ChangeNotifier {
   TutorLanguage get language => _language;
   ProficiencyLevel get level => _level;
   SpeechInputMode get speechInputMode => _speechInputMode;
+  bool get autoSpeak => _autoSpeak;
   String get apiKey => _apiKey;
   bool get hasApiKey => _apiKey.trim().isNotEmpty;
 
@@ -70,10 +76,48 @@ class TutorController extends ChangeNotifier {
       (e) => e.name == levelName,
       orElse: () => ProficiencyLevel.beginner,
     );
+    _autoSpeak = prefs.getBool(_kAutoSpeakPref) ?? true;
+    final inputModeName = prefs.getString(_kSpeechInputModePref);
+    if (inputModeName == SpeechInputMode.englishIndia.name) {
+      _speechInputMode = SpeechInputMode.englishIndia;
+    }
 
+    _loadSavedFreeChat(prefs);
     _seedWelcomeMessage();
     await _loadCachedDailyLesson();
     notifyListeners();
+  }
+
+  void _loadSavedFreeChat(SharedPreferences prefs) {
+    final raw = prefs.getString(_kFreeChatHistoryPref);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      _freeChatMessages.addAll(
+        list.map((e) => ChatMessage.fromJson(Map<String, dynamic>.from(e as Map))),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _saveFreeChat() async {
+    final prefs = await SharedPreferences.getInstance();
+    final toSave = _freeChatMessages.length > 40
+        ? _freeChatMessages.sublist(_freeChatMessages.length - 40)
+        : _freeChatMessages;
+    await prefs.setString(
+      _kFreeChatHistoryPref,
+      jsonEncode(toSave.map((m) => m.toJson()).toList()),
+    );
+  }
+
+  Future<void> _saveRoleplayChat(String scenarioId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final list = _roleplayChats[scenarioId] ?? [];
+    final toSave = list.length > 40 ? list.sublist(list.length - 40) : list;
+    await prefs.setString(
+      '$_kRoleplayHistoryPrefix$scenarioId',
+      jsonEncode(toSave.map((m) => m.toJson()).toList()),
+    );
   }
 
   void _seedWelcomeMessage() {
@@ -140,11 +184,24 @@ What is your name?''',
     await _loadCachedDailyLesson();
   }
 
-  void toggleSpeechInputMode() {
+  Future<void> toggleSpeechInputMode() async {
     _speechInputMode = _speechInputMode == SpeechInputMode.targetLanguage
         ? SpeechInputMode.englishIndia
         : SpeechInputMode.targetLanguage;
     notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kSpeechInputModePref, _speechInputMode.name);
+  }
+
+  Future<void> toggleAutoSpeak() async {
+    _autoSpeak = !_autoSpeak;
+    if (!_autoSpeak) {
+      await speech.stopSpeaking();
+      _activeSpeakingId = null;
+    }
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kAutoSpeakPref, _autoSpeak);
   }
 
   Future<void> saveApiKey(String key) async {
@@ -160,8 +217,24 @@ What is your name?''',
     return List.unmodifiable(_roleplayChats[scenario.id] ?? []);
   }
 
-  void startRoleplayIfNeeded(RoleplayScenario scenario) {
+  Future<void> startRoleplayIfNeeded(RoleplayScenario scenario) async {
     if ((_roleplayChats[scenario.id] ?? []).isNotEmpty) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('$_kRoleplayHistoryPrefix${scenario.id}');
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final list = jsonDecode(raw) as List<dynamic>;
+        if (list.isNotEmpty) {
+          _roleplayChats[scenario.id] = list
+              .map((e) => ChatMessage.fromJson(Map<String, dynamic>.from(e as Map)))
+              .toList();
+          notifyListeners();
+          return;
+        }
+      } catch (_) {}
+    }
+
     final opening = _language == TutorLanguage.kannada
         ? '''Roleplay started: ${scenario.title} (${scenario.aiCharacter}).
 
@@ -190,13 +263,17 @@ Hello! Tell me, how can I help you?''';
 
   void resetRoleplay(RoleplayScenario scenario) {
     _roleplayChats.remove(scenario.id);
+    SharedPreferences.getInstance().then(
+      (prefs) => prefs.remove('$_kRoleplayHistoryPrefix${scenario.id}'),
+    );
     startRoleplayIfNeeded(scenario);
   }
 
-  void clearFreeChat() {
+  Future<void> clearFreeChat() async {
     _freeChatMessages.clear();
     _seedWelcomeMessage();
     notifyListeners();
+    await _saveFreeChat();
   }
 
   Future<void> sendChatMessage({
@@ -233,16 +310,33 @@ Hello! Tell me, how can I help you?''';
         roleplay: roleplay,
       );
 
-      targetList.add(
-        ChatMessage(
-          id: 'ai_${DateTime.now().microsecondsSinceEpoch}',
-          text: response.reply,
-          isUser: false,
-          timestamp: DateTime.now(),
-          ttsText: response.ttsLines ?? response.reply,
-          pronunciationFeedback: response.pronunciationFeedback,
-        ),
+      final aiMessage = ChatMessage(
+        id: 'ai_${DateTime.now().microsecondsSinceEpoch}',
+        text: response.reply,
+        isUser: false,
+        timestamp: DateTime.now(),
+        ttsText: response.ttsLines ?? response.reply,
+        pronunciationFeedback: response.pronunciationFeedback,
       );
+      targetList.add(aiMessage);
+
+      if (roleplay == null) {
+        await _saveFreeChat();
+      } else {
+        await _saveRoleplayChat(roleplay.id);
+      }
+
+      if (_autoSpeak) {
+        final toSpeak = (aiMessage.ttsText ?? aiMessage.text).trim();
+        if (toSpeak.isNotEmpty) {
+          // Speak immediately like ChatGPT Voice mode
+          speakMessage(
+            messageId: aiMessage.id,
+            text: toSpeak,
+            slow: false,
+          );
+        }
+      }
     } catch (e) {
       targetList.add(
         ChatMessage(

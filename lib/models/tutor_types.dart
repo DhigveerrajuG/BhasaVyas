@@ -68,6 +68,11 @@ class PronunciationFeedback {
       tip: (json['pronunciation_tip'] ?? 'Keep practicing clear vowel endings!').toString(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'pronunciation_score': score,
+        'pronunciation_tip': tip,
+      };
 }
 
 class ChatMessage {
@@ -90,6 +95,35 @@ class ChatMessage {
     this.pronunciationFeedback,
     this.isError = false,
   });
+
+  factory ChatMessage.fromJson(Map<String, dynamic> json) {
+    final fb = json['pronunciation_feedback'];
+    return ChatMessage(
+      id: (json['id'] ?? '').toString(),
+      text: (json['text'] ?? '').toString(),
+      isUser: json['is_user'] == true,
+      isVoiceMessage: json['is_voice_message'] == true,
+      timestamp: DateTime.tryParse((json['timestamp'] ?? '').toString()) ??
+          DateTime.now(),
+      ttsText: json['tts_text']?.toString(),
+      pronunciationFeedback: fb is Map<String, dynamic>
+          ? PronunciationFeedback.fromJson(fb)
+          : null,
+      isError: json['is_error'] == true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'text': text,
+        'is_user': isUser,
+        'is_voice_message': isVoiceMessage,
+        'timestamp': timestamp.toIso8601String(),
+        if (ttsText != null) 'tts_text': ttsText,
+        if (pronunciationFeedback != null)
+          'pronunciation_feedback': pronunciationFeedback!.toJson(),
+        'is_error': isError,
+      };
 }
 
 class RoleplayScenario {
