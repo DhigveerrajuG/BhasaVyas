@@ -35,8 +35,8 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
     if (!started && mounted) {
       setState(() => _holdingQuizMic = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Microphone permission is required for the speaking quiz.'),
+        const SnackBar(
+          content: Text('Microphone permission is required for the speaking quiz.'),
           action: SnackBarAction(label: 'Settings', onPressed: openAppSettings),
         ),
       );
