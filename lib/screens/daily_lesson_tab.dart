@@ -1,0 +1,411 @@
+import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:provider/provider.dart';
+import '../models/tutor_types.dart';
+import '../state/tutor_controller.dart';
+import 'settings_screen.dart';
+
+class DailyLessonTab extends StatefulWidget {
+  const DailyLessonTab({super.key});
+
+  @override
+  State<DailyLessonTab> createState() => _DailyLessonTabState();
+}
+
+class _DailyLessonTabState extends State<DailyLessonTab> {
+  String? _quizTranscript;
+  PronunciationFeedback? _quizFeedback;
+  bool _isEvaluatingQuiz = false;
+  bool _holdingQuizMic = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final controller = context.read<TutorController>();
+      if (controller.hasApiKey && controller.dailyLesson == null) {
+        controller.fetchDailyLesson();
+      }
+    });
+  }
+
+  Future<void> _startQuizMic(TutorController controller) async {
+    setState(() => _holdingQuizMic = true);
+    final started = await controller.startHoldToSpeak();
+    if (!started && mounted) {
+      setState(() => _holdingQuizMic = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Microphone permission is required for the speaking quiz.'),
+          action: SnackBarAction(label: 'Settings', onPressed: openAppSettings),
+        ),
+      );
+    }
+  }
+
+  Future<void> _stopQuizMic(TutorController controller, LessonItem target) async {
+    if (!_holdingQuizMic) return;
+    setState(() => _holdingQuizMic = false);
+    final spoken = await controller.stopHoldToSpeak();
+    if (spoken.isEmpty) return;
+
+    setState(() {
+      _quizTranscript = spoken;
+      _isEvaluatingQuiz = true;
+      _quizFeedback = null;
+    });
+
+    try {
+      final fb = await controller.evaluateSpeakingQuiz(
+        target: target,
+        spokenText: spoken,
+      );
+      if (mounted) {
+        setState(() => _quizFeedback = fb);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isEvaluatingQuiz = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = context.watch<TutorController>();
+    final lesson = controller.dailyLesson;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    if (!controller.hasApiKey) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.auto_stories_rounded,
+                  size: 48, color: colorScheme.primary),
+              const SizedBox(height: 12),
+              Text(
+                'Daily 5-Minute ${controller.language.displayName} Lesson',
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Add your Gemini API key in Settings to generate today’s bite-sized lesson and speaking quiz.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                  );
+                },
+                icon: const Icon(Icons.settings_rounded),
+                label: const Text('Open Settings'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (controller.isLoadingLesson) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 14),
+            Text(
+              'Preparing today’s 5-min ${controller.language.displayName} lesson...',
+              style: theme.textTheme.bodyMedium,
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (lesson == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                controller.lessonError ?? 'Tap below to load today’s lesson.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: () => controller.fetchDailyLesson(forceRefresh: true),
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Generate Lesson'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () => controller.fetchDailyLesson(forceRefresh: true),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'TODAY’S 5-MIN LESSON',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      lesson.topicTitle,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: () => controller.fetchDailyLesson(forceRefresh: true),
+                icon: const Icon(Icons.refresh_rounded),
+                tooltip: 'New Lesson',
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            '5 Essential Words',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...lesson.vocabulary.asMap().entries.map(
+                (entry) => _LessonItemCard(
+                  id: 'vocab_${entry.key}',
+                  item: entry.value,
+                ),
+              ),
+          const SizedBox(height: 18),
+          Text(
+            '2 Common Phrases',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...lesson.phrases.asMap().entries.map(
+                (entry) => _LessonItemCard(
+                  id: 'phrase_${entry.key}',
+                  item: entry.value,
+                ),
+              ),
+          const SizedBox(height: 18),
+          Card(
+            color: colorScheme.primaryContainer.withValues(alpha: 0.35),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.record_voice_over_rounded,
+                          color: colorScheme.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Quick Speaking Quiz',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('Listen and repeat this phrase out loud:'),
+                  const SizedBox(height: 10),
+                  _LessonItemCard(
+                    id: 'quiz_target',
+                    item: lesson.speakingQuizPhrase,
+                  ),
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onLongPressStart: (_) => _startQuizMic(controller),
+                    onLongPressEnd: (_) =>
+                        _stopQuizMic(controller, lesson.speakingQuizPhrase),
+                    onLongPressCancel: () =>
+                        _stopQuizMic(controller, lesson.speakingQuizPhrase),
+                    child: Container(
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: controller.isListening
+                            ? colorScheme.error
+                            : colorScheme.primary,
+                        borderRadius: BorderRadius.circular(25),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.mic_rounded, color: Colors.white),
+                          const SizedBox(width: 8),
+                          Text(
+                            controller.isListening
+                                ? 'Listening... Release to Check'
+                                : 'Hold to Repeat Aloud',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_quizTranscript != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'You said: "$_quizTranscript"',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                  if (_isEvaluatingQuiz)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 10),
+                      child: LinearProgressIndicator(),
+                    ),
+                  if (_quizFeedback != null) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surface,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: colorScheme.primary,
+                            foregroundColor: colorScheme.onPrimary,
+                            child: Text('${_quizFeedback!.score}'),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(_quizFeedback!.tip)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
+
+class _LessonItemCard extends StatelessWidget {
+  final String id;
+  final LessonItem item;
+
+  const _LessonItemCard({required this.id, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = context.watch<TutorController>();
+    final theme = Theme.of(context);
+    final isNormal =
+        controller.activeSpeakingId == id && !controller.isSlowSpeaking;
+    final isSlow =
+        controller.activeSpeakingId == id && controller.isSlowSpeaking;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              item.nativeScript,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              item.transliteration,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(item.meaning, style: theme.textTheme.bodyMedium),
+            if (item.usageNote != null && item.usageNote!.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                item.usageNote!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                TextButton.icon(
+                  onPressed: () => controller.speakMessage(
+                    messageId: id,
+                    text: item.nativeScript,
+                    slow: false,
+                  ),
+                  icon: Icon(
+                    isNormal ? Icons.stop_rounded : Icons.volume_up_rounded,
+                    size: 18,
+                  ),
+                  label: Text(isNormal ? 'Stop' : 'Listen'),
+                ),
+                TextButton.icon(
+                  onPressed: () => controller.speakMessage(
+                    messageId: id,
+                    text: item.nativeScript,
+                    slow: true,
+                  ),
+                  icon: Icon(
+                    isSlow
+                        ? Icons.stop_rounded
+                        : Icons.slow_motion_video_rounded,
+                    size: 18,
+                  ),
+                  label: Text(isSlow ? 'Stop' : '0.75x Slow'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
