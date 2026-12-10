@@ -90,7 +90,15 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
                     ),
                   );
                 }
-                return MessageBubble(message: messages[index]);
+                final msg = messages[index];
+                return MessageBubble(
+                  message: msg,
+                  onRetry: msg.isError && index == messages.length - 1
+                      ? () => controller.retryLastMessage(
+                            roleplay: widget.scenario,
+                          )
+                      : null,
+                );
               },
             ),
           ),

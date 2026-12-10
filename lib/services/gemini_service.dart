@@ -23,7 +23,12 @@ class GeminiService {
   Future<http.Response> _postGenerateContent({
     required String apiKey,
     required Map<String, dynamic> body,
+    String? preferredModel,
   }) async {
+    final modelOrder = <String>[
+      if (preferredModel != null && preferredModel.isNotEmpty) preferredModel,
+      ..._models.where((m) => m != preferredModel),
+    ];
     http.Response? lastResponse;
     final headers = {
       'Content-Type': 'application/json',
@@ -31,7 +36,7 @@ class GeminiService {
     };
     final encodedBody = jsonEncode(body);
 
-    for (final model in _models) {
+    for (final model in modelOrder) {
       final url = Uri.parse(
         'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
       );
@@ -106,6 +111,7 @@ STRICT RULES (NEVER BREAK THESE):
     required String userText,
     required bool isVoiceMessage,
     RoleplayScenario? roleplay,
+    String? preferredModel,
   }) async {
     if (apiKey.trim().isEmpty) {
       throw Exception('Missing Gemini API key. Please add your key in Settings.');
@@ -178,7 +184,11 @@ Respond in JSON with this exact schema:
       },
     };
 
-    final response = await _postGenerateContent(apiKey: apiKey, body: body);
+    final response = await _postGenerateContent(
+      apiKey: apiKey,
+      body: body,
+      preferredModel: preferredModel,
+    );
 
     if (response.statusCode != 200) {
       throw Exception(_extractErrorMessage(response));
@@ -215,6 +225,7 @@ Respond in JSON with this exact schema:
     required TutorLanguage language,
     required ProficiencyLevel level,
     required String dateKey,
+    String? preferredModel,
   }) async {
     if (apiKey.trim().isEmpty) {
       throw Exception('Missing Gemini API key. Please add your key in Settings.');
@@ -269,7 +280,11 @@ Requirements:
       },
     };
 
-    final response = await _postGenerateContent(apiKey: apiKey, body: body);
+    final response = await _postGenerateContent(
+      apiKey: apiKey,
+      body: body,
+      preferredModel: preferredModel,
+    );
 
     if (response.statusCode != 200) {
       throw Exception(_extractErrorMessage(response));
@@ -295,6 +310,7 @@ Requirements:
     required TutorLanguage language,
     required LessonItem target,
     required String spokenText,
+    String? preferredModel,
   }) async {
     if (apiKey.trim().isEmpty) {
       throw Exception('Missing Gemini API key. Please add your key in Settings.');
@@ -329,7 +345,11 @@ Evaluate their attempt and return JSON:
       },
     };
 
-    final response = await _postGenerateContent(apiKey: apiKey, body: body);
+    final response = await _postGenerateContent(
+      apiKey: apiKey,
+      body: body,
+      preferredModel: preferredModel,
+    );
 
     if (response.statusCode != 200) {
       throw Exception(_extractErrorMessage(response));
@@ -348,9 +368,10 @@ Evaluate their attempt and return JSON:
   }
 
   /// Returns `null` if the key is valid, or an error message if Gemini rejected it.
-  Future<String?> testApiKey(String apiKey) async {
+  Future<String?> testApiKey(String apiKey, {String? preferredModel}) async {
     final response = await _postGenerateContent(
       apiKey: apiKey,
+      preferredModel: preferredModel,
       body: {
         'contents': [
           {

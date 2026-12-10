@@ -23,6 +23,25 @@ class BhasaVyasApp extends StatelessWidget {
   static const _primarySeed = Color(0xFF3B38A0);
   static const _secondaryAccent = Color(0xFFE06D3B);
 
+  TextTheme _buildIndicTextTheme(TextTheme base) {
+    final fallbacks = <String>[
+      if (GoogleFonts.notoSansKannada().fontFamily != null)
+        GoogleFonts.notoSansKannada().fontFamily!,
+      if (GoogleFonts.notoSansDevanagari().fontFamily != null)
+        GoogleFonts.notoSansDevanagari().fontFamily!,
+      if (GoogleFonts.notoSansTamil().fontFamily != null)
+        GoogleFonts.notoSansTamil().fontFamily!,
+      if (GoogleFonts.notoSansMalayalam().fontFamily != null)
+        GoogleFonts.notoSansMalayalam().fontFamily!,
+      if (GoogleFonts.notoSansTelugu().fontFamily != null)
+        GoogleFonts.notoSansTelugu().fontFamily!,
+    ];
+
+    return GoogleFonts.plusJakartaSansTextTheme(base).apply(
+      fontFamilyFallback: fallbacks,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final lightScheme = ColorScheme.fromSeed(
@@ -42,14 +61,12 @@ class BhasaVyasApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: lightScheme,
-        textTheme: GoogleFonts.plusJakartaSansTextTheme(),
+        textTheme: _buildIndicTextTheme(ThemeData.light().textTheme),
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
         colorScheme: darkScheme,
-        textTheme: GoogleFonts.plusJakartaSansTextTheme(
-          ThemeData.dark().textTheme,
-        ),
+        textTheme: _buildIndicTextTheme(ThemeData.dark().textTheme),
       ),
       themeMode: ThemeMode.system,
       home: const HomeScreen(),

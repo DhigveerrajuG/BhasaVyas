@@ -75,6 +75,7 @@ class SpeechService {
     required String localeId,
     required ValueChanged<String> onResult,
     ValueChanged<String>? onAutoDone,
+    ValueChanged<double>? onSoundLevel,
   }) async {
     final ready = await initStt();
     if (!ready) {
@@ -128,6 +129,7 @@ class SpeechService {
         partialResults: true,
         cancelOnError: false,
       ),
+      onSoundLevelChange: (level) => onSoundLevel?.call(level),
       onResult: (result) {
         if (result.recognizedWords.isNotEmpty) {
           lastWords = result.recognizedWords;

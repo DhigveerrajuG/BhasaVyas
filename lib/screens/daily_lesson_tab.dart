@@ -118,7 +118,30 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
                 'Add your Gemini API key in Settings to generate today’s bite-sized lesson and speaking quiz.',
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: ProficiencyLevel.values.map((lvl) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(lvl.label),
+                    selected: lvl == controller.level,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) async {
+                      await controller.setProficiencyLevel(lvl);
+                      if (controller.hasApiKey &&
+                          controller.dailyLesson == null) {
+                        controller.fetchDailyLesson();
+                      }
+                    },
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 14),
               FilledButton.icon(
                 onPressed: () {
                   Navigator.of(context).push(
@@ -135,19 +158,7 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
     }
 
     if (controller.isLoadingLesson) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 14),
-            Text(
-              'Preparing today’s 5-min ${controller.language.displayName} lesson...',
-              style: theme.textTheme.bodyMedium,
-            ),
-          ],
-        ),
-      );
+      return const _LessonSkeletonView();
     }
 
     if (lesson == null) {
@@ -235,7 +246,30 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: ProficiencyLevel.values.map((lvl) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(lvl.label),
+                    selected: lvl == controller.level,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) async {
+                      await controller.setProficiencyLevel(lvl);
+                      if (controller.hasApiKey &&
+                          controller.dailyLesson == null) {
+                        controller.fetchDailyLesson();
+                      }
+                    },
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 14),
           Text(
             '5 Essential Words',
             style: theme.textTheme.titleMedium?.copyWith(
@@ -475,6 +509,57 @@ class _LessonItemCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LessonSkeletonView extends StatelessWidget {
+  const _LessonSkeletonView();
+
+  @override
+  Widget build(BuildContext context) {
+    final baseColor = Theme.of(context)
+        .colorScheme
+        .surfaceContainerHighest
+        .withValues(alpha: 0.55);
+
+    Widget box(double height, {double? width}) {
+      return Container(
+        height: height,
+        width: width,
+        decoration: BoxDecoration(
+          color: baseColor,
+          borderRadius: BorderRadius.circular(10),
+        ),
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        box(14, width: 140),
+        const SizedBox(height: 8),
+        box(28, width: 220),
+        const SizedBox(height: 18),
+        for (var i = 0; i < 4; i++) ...[
+          Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  box(20, width: 160),
+                  const SizedBox(height: 8),
+                  box(14, width: 120),
+                  const SizedBox(height: 6),
+                  box(14, width: 200),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
