@@ -28,12 +28,55 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
     });
   }
 
+  Future<void> _submitQuizAttempt(
+    TutorController controller,
+    LessonItem target,
+    String spoken,
+  ) async {
+    if (spoken.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No speech detected. Tap to speak clearly.'),
+          ),
+        );
+      }
+      return;
+    }
+
+    setState(() {
+      _quizTranscript = spoken;
+      _isEvaluatingQuiz = true;
+      _quizFeedback = null;
+    });
+
+    try {
+      final fb = await controller.evaluateSpeakingQuiz(
+        target: target,
+        spokenText: spoken,
+      );
+      if (mounted) {
+        setState(() => _quizFeedback = fb);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isEvaluatingQuiz = false);
+    }
+  }
+
   Future<void> _toggleQuizMic(
     TutorController controller,
     LessonItem target,
   ) async {
     if (!controller.isListening) {
-      final started = await controller.startHoldToSpeak();
+      final started = await controller.startHoldToSpeak(
+        onAutoComplete: (spoken) => _submitQuizAttempt(controller, target, spoken),
+      );
       if (!started && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -44,40 +87,7 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
       }
     } else {
       final spoken = await controller.stopHoldToSpeak();
-      if (spoken.isEmpty) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('No speech detected. Tap to speak clearly.'),
-            ),
-          );
-        }
-        return;
-      }
-
-      setState(() {
-        _quizTranscript = spoken;
-        _isEvaluatingQuiz = true;
-        _quizFeedback = null;
-      });
-
-      try {
-        final fb = await controller.evaluateSpeakingQuiz(
-          target: target,
-          spokenText: spoken,
-        );
-        if (mounted) {
-          setState(() => _quizFeedback = fb);
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-          );
-        }
-      } finally {
-        if (mounted) setState(() => _isEvaluatingQuiz = false);
-      }
+      await _submitQuizAttempt(controller, target, spoken);
     }
   }
 

@@ -2,10 +2,12 @@
 
 All notable updates to **BhasaVyas** from initial release to the latest build.
 
-## [1.0.x] — Versioned CI Releases & Keystore Signing
+## [1.0.x] — Mic Auto-Stop, Translation Chat & Versioned Releases
+- Auto-stop microphone capture 2 seconds after finishing a sentence (`pauseFor` + `onFinalResult` / `onStatus`) and immediately send the spoken phrase.
+- Expanded Free Chat to support general translation requests across Kannada, Hindi, Tamil, Malayalam, Telugu, and English.
+- Removed deprecated `gemini-2.5` fallback models; uses `gemini-3.5-flash-lite` with `gemini-3.8-flash` fallback.
 - Automatic semantic build versioning (`v1.0.<build_number>`) in GitHub Releases and in-app **Settings → App Updates**.
 - Permanent Android release keystore signing via GitHub Secrets so updates install in place and preserve all user progress.
-- Automatic retry + fallback across `gemini-3.5-flash-lite`, `gemini-2.5-flash-lite`, and `gemini-2.5-flash` on `503`/`429` demand spikes.
 
 ## [0.5.0] — BhasaVyas Redesign & 5 Languages
 - Renamed app to **BhasaVyas** with warm indigo & saffron palette and `Plus Jakarta Sans` typography.
