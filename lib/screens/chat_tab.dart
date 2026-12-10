@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
 import '../widgets/message_bubble.dart';
+import '../widgets/proficiency_chip_bar.dart';
 import '../widgets/voice_chat_input.dart';
 import 'settings_screen.dart';
 
@@ -58,10 +59,15 @@ class _ChatTabState extends State<ChatTab> {
 
     return Column(
       children: [
-        _ProficiencyChipBar(
+        ProficiencyChipBar(
           current: controller.level,
           onSelect: controller.setProficiencyLevel,
-          onRefresh: controller.clearFreeChat,
+          trailing: IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: controller.clearFreeChat,
+            icon: const Icon(Icons.refresh_rounded, size: 20),
+            tooltip: 'New Chat',
+          ),
         ),
         Expanded(
           child: ListView.builder(
@@ -84,64 +90,6 @@ class _ChatTabState extends State<ChatTab> {
         ),
         const VoiceChatInput(),
       ],
-    );
-  }
-}
-
-class _ProficiencyChipBar extends StatelessWidget {
-  final ProficiencyLevel current;
-  final ValueChanged<ProficiencyLevel> onSelect;
-  final VoidCallback onRefresh;
-
-  const _ProficiencyChipBar({
-    required this.current,
-    required this.onSelect,
-    required this.onRefresh,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        border: Border(
-          bottom: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: ProficiencyLevel.values.map((lvl) {
-                  final selected = lvl == current;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(lvl.label),
-                      selected: selected,
-                      visualDensity: VisualDensity.compact,
-                      onSelected: (_) => onSelect(lvl),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            onPressed: onRefresh,
-            icon: const Icon(Icons.refresh_rounded, size: 20),
-            tooltip: 'New Chat',
-          ),
-        ],
-      ),
     );
   }
 }

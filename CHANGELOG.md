@@ -2,8 +2,12 @@
 
 All notable updates to **BhasaVyas** from initial release to the latest build.
 
-## [1.0.x] — Custom Icon, Live Waveform, UX Polish & Model Selector
-- Added custom **BhasaVyas** app icon and native splash screen (`flutter_launcher_icons` & `flutter_native_splash`).
+## [1.0.x] — Offline Phrasebook, Completion State & UI Consistency
+- Added **Daily Lesson Completed** badge with best daily quiz score in **Daily Lesson**.
+- Added **Offline Essentials** survival phrases for all 5 languages in the **Phrasebook** screen.
+- Unified `ProficiencyChipBar` across **Free Chat**, **Daily Lesson**, and **Roleplays**.
+- Added a collapsible scenario setting hint banner in **Roleplay Chat** and fixed Dark Mode contrast on verified API key status cards.
+- Updated custom **BhasaVyas** app icon and native splash screen (`flutter_launcher_icons` & `flutter_native_splash`).
 - Added live sound-level equalizer waveform during Tap-to-Speak listening.
 - Added per-phrase **Play** button on every 3-line teaching card and 1-tap **Retry** on error bubbles.
 - Added Indic `Noto Sans` font fallbacks for Kannada, Devanagari, Tamil, Malayalam, and Telugu.

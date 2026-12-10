@@ -178,8 +178,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (controller.hasApiKey && !_editingKey)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.check_circle_rounded,
-                  color: Colors.green.shade700),
+              leading: Icon(
+                Icons.check_circle_rounded,
+                color: theme.brightness == Brightness.dark
+                    ? Colors.green.shade300
+                    : Colors.green.shade700,
+              ),
               title: const Text('Gemini API Key: Connected'),
               subtitle: const Text('Stored locally on this device'),
               trailing: TextButton(
@@ -258,7 +262,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: _keyStatusIsError
                       ? theme.colorScheme.onErrorContainer
-                      : Colors.green.shade800,
+                      : (theme.brightness == Brightness.dark
+                          ? Colors.green.shade300
+                          : Colors.green.shade800),
                 ),
               ),
             ),

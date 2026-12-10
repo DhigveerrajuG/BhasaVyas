@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:bheeshma/data/offline_phrases.dart';
 import 'package:bheeshma/data/roleplay_scenarios.dart';
 import 'package:bheeshma/models/tutor_types.dart';
 import 'package:bheeshma/screens/home_screen.dart';
@@ -18,6 +19,9 @@ void main() {
     ]));
 
     expect(kKarnatakaRoleplays.length, 7);
+    for (final lang in TutorLanguage.values) {
+      expect(kOfflineSurvivalPhrases[lang]?.length, 6);
+    }
     expect(kKarnatakaRoleplays.map((e) => e.id), containsAll([
       'auto_rickshaw',
       'bmtc_bus',

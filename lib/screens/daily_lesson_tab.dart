@@ -3,6 +3,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
+import '../widgets/proficiency_chip_bar.dart';
 import 'settings_screen.dart';
 
 class DailyLessonTab extends StatefulWidget {
@@ -184,92 +185,117 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: () => controller.fetchDailyLesson(forceRefresh: true),
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      children: [
+        ProficiencyChipBar(
+          current: controller.level,
+          onSelect: (lvl) async {
+            await controller.setProficiencyLevel(lvl);
+            if (controller.hasApiKey && controller.dailyLesson == null) {
+              controller.fetchDailyLesson();
+            }
+          },
+          trailing: IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: () => controller.fetchDailyLesson(forceRefresh: true),
+            icon: const Icon(Icons.refresh_rounded, size: 20),
+            tooltip: 'New Lesson',
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => controller.fetchDailyLesson(forceRefresh: true),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Row(
                   children: [
-                    Text(
-                      'TODAY’S 5-MIN LESSON',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'TODAY’S 5-MIN LESSON',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            lesson.topicTitle,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      lesson.topicTitle,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    if (controller.isTodayLessonCompleted) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.check_circle_rounded,
+                              size: 16,
+                              color: theme.brightness == Brightness.dark
+                                  ? Colors.green.shade300
+                                  : Colors.green.shade800,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              controller.todayBestQuizScore != null
+                                  ? 'Done (${controller.todayBestQuizScore}/10)'
+                                  : 'Completed',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: theme.brightness == Brightness.dark
+                                    ? Colors.green.shade300
+                                    : Colors.green.shade800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.local_fire_department_rounded,
+                            size: 16,
+                            color: colorScheme.secondary,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${controller.streakCount}d',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: colorScheme.onSecondaryContainer,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.local_fire_department_rounded,
-                      size: 16,
-                      color: colorScheme.secondary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${controller.streakCount}d streak',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.onSecondaryContainer,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                onPressed: () => controller.fetchDailyLesson(forceRefresh: true),
-                icon: const Icon(Icons.refresh_rounded),
-                tooltip: 'New Lesson',
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: ProficiencyLevel.values.map((lvl) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(lvl.label),
-                    selected: lvl == controller.level,
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (_) async {
-                      await controller.setProficiencyLevel(lvl);
-                      if (controller.hasApiKey &&
-                          controller.dailyLesson == null) {
-                        controller.fetchDailyLesson();
-                      }
-                    },
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 14),
+                const SizedBox(height: 16),
           Text(
             '5 Essential Words',
             style: theme.textTheme.titleMedium?.copyWith(
@@ -395,8 +421,11 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
             ),
           ),
           const SizedBox(height: 24),
-        ],
-      ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
