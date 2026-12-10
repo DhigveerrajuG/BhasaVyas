@@ -331,7 +331,7 @@ What is your name?''',
     notifyListeners();
   }
 
-  Future<bool> testApiKey(String key) => _gemini.testApiKey(key);
+  Future<String?> testApiKey(String key) => _gemini.testApiKey(key);
 
   List<ChatMessage> getRoleplayMessages(RoleplayScenario scenario) {
     return List.unmodifiable(_roleplayChats[scenario.id] ?? []);
