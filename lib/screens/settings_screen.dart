@@ -95,7 +95,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     try {
       final uri = Uri.parse(
-        'https://api.github.com/repos/DhigveerrajuG/Bheeshmam/releases/tags/latest',
+        'https://api.github.com/repos/DhigveerrajuG/BhasaVyas/releases/tags/latest',
       );
       final resp = await http.get(
         uri,
@@ -160,7 +160,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'BhasaVyas uses gemini-2.5-flash. Paste your Gemini API key (starts with AQ... or AIza...). Stored locally on this device.',
+            'BhasaVyas uses gemini-3.5-flash-lite. Paste your Gemini API key (starts with AQ... or AIza...). Stored locally on this device.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
