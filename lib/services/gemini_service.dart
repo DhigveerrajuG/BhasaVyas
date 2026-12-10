@@ -17,8 +17,7 @@ class GeminiResponse {
 class GeminiService {
   static const List<String> _models = [
     'gemini-3.5-flash-lite',
-    'gemini-2.5-flash-lite',
-    'gemini-2.5-flash',
+    'gemini-3.8-flash',
   ];
 
   Future<http.Response> _postGenerateContent({
@@ -42,7 +41,6 @@ class GeminiService {
           headers: headers,
           body: encodedBody,
         );
-        lastResponse = response;
 
         if (response.statusCode == 200) {
           return response;
@@ -54,8 +52,10 @@ class GeminiService {
           return response;
         }
         if (response.statusCode == 404) {
-          break; // Try next fallback model immediately.
+          lastResponse ??= response;
+          break; // Try next fallback model without overwriting a 503/429.
         }
+        lastResponse = response;
         if (attempt == 0) {
           await Future<void>.delayed(const Duration(milliseconds: 1500));
         }
