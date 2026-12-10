@@ -5,31 +5,62 @@ import '../state/tutor_controller.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/voice_chat_input.dart';
 
-class RoleplayChatScreen extends StatelessWidget {
+class RoleplayChatScreen extends StatefulWidget {
   final RoleplayScenario scenario;
 
   const RoleplayChatScreen({super.key, required this.scenario});
 
   @override
+  State<RoleplayChatScreen> createState() => _RoleplayChatScreenState();
+}
+
+class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
+  final ScrollController _scrollController = ScrollController();
+  int _lastItemCount = 0;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) return;
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final controller = context.watch<TutorController>();
-    final messages = controller.getRoleplayMessages(scenario);
+    final messages = controller.getRoleplayMessages(widget.scenario);
+    final currentCount = messages.length + (controller.isSending ? 1 : 0);
+
+    if (currentCount != _lastItemCount) {
+      _lastItemCount = currentCount;
+      _scrollToBottom();
+    }
 
     return Scaffold(
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(scenario.title, style: const TextStyle(fontSize: 16)),
+            Text(widget.scenario.title, style: const TextStyle(fontSize: 16)),
             Text(
-              'AI: ${scenario.aiCharacter} • ${controller.language.nativeLabel}',
+              'AI: ${widget.scenario.aiCharacter} • ${controller.language.nativeLabel}',
               style: Theme.of(context).textTheme.labelSmall,
             ),
           ],
         ),
         actions: [
           IconButton(
-            onPressed: () => controller.resetRoleplay(scenario),
+            onPressed: () => controller.resetRoleplay(widget.scenario),
             icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Restart Roleplay',
           ),
@@ -39,8 +70,9 @@ class RoleplayChatScreen extends StatelessWidget {
         children: [
           Expanded(
             child: ListView.builder(
+              controller: _scrollController,
               padding: const EdgeInsets.symmetric(vertical: 10),
-              itemCount: messages.length + (controller.isSending ? 1 : 0),
+              itemCount: currentCount,
               itemBuilder: (context, index) {
                 if (index == messages.length) {
                   return const Padding(
@@ -62,7 +94,7 @@ class RoleplayChatScreen extends StatelessWidget {
               },
             ),
           ),
-          VoiceChatInput(roleplay: scenario),
+          VoiceChatInput(roleplay: widget.scenario),
         ],
       ),
     );

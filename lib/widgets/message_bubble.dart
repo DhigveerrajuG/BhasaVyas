@@ -8,6 +8,8 @@ class MessageBubble extends StatelessWidget {
 
   const MessageBubble({super.key, required this.message});
 
+  static final RegExp _indicRegex = RegExp(r'[\u0900-\u0D7F]');
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -79,14 +81,14 @@ class MessageBubble extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.88,
+          maxWidth: MediaQuery.of(context).size.width * 0.90,
         ),
         margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: message.isError
               ? colorScheme.errorContainer
-              : colorScheme.surfaceContainerHighest.withValues(alpha: 0.65),
+              : colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(18),
             topRight: Radius.circular(18),
@@ -95,8 +97,8 @@ class MessageBubble extends StatelessWidget {
           ),
           border: Border.all(
             color: message.isError
-                ? colorScheme.error.withValues(alpha: 0.3)
-                : colorScheme.outlineVariant.withValues(alpha: 0.5),
+                ? colorScheme.error.withValues(alpha: 0.35)
+                : colorScheme.outlineVariant.withValues(alpha: 0.45),
           ),
         ),
         child: Column(
@@ -106,19 +108,21 @@ class MessageBubble extends StatelessWidget {
               _PronunciationCard(feedback: message.pronunciationFeedback!),
               const SizedBox(height: 10),
             ],
-            SelectableText(
-              message.text,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: message.isError
-                    ? colorScheme.onErrorContainer
-                    : colorScheme.onSurface,
-                height: 1.5,
-              ),
-            ),
+            if (message.isError)
+              SelectableText(
+                message.text,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onErrorContainer,
+                  height: 1.45,
+                ),
+              )
+            else
+              _FormattedTutorBody(text: message.text),
             if (!message.isError && speakableText.isNotEmpty) ...[
               const SizedBox(height: 10),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
                 children: [
                   _AudioButton(
                     icon: isSpeakingNormal
@@ -132,7 +136,6 @@ class MessageBubble extends StatelessWidget {
                       slow: false,
                     ),
                   ),
-                  const SizedBox(width: 8),
                   _AudioButton(
                     icon: isSpeakingSlow
                         ? Icons.stop_circle_rounded
@@ -150,6 +153,134 @@ class MessageBubble extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _FormattedTutorBody extends StatelessWidget {
+  final String text;
+
+  const _FormattedTutorBody({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final blocks = text
+        .split(RegExp(r'\n\s*\n'))
+        .map((b) => b.trim())
+        .where((b) => b.isNotEmpty)
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < blocks.length; i++) ...[
+          if (i > 0) const SizedBox(height: 10),
+          _buildBlock(context, blocks[i]),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildBlock(BuildContext context, String block) {
+    final lines = block
+        .split('\n')
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
+
+    if (lines.length == 3 && MessageBubble._indicRegex.hasMatch(lines[0])) {
+      return _ThreeLinePhraseCard(
+        nativeScript: lines[0],
+        transliteration: lines[1],
+        meaning: lines[2],
+      );
+    }
+
+    return SelectableText(
+      block,
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.48),
+    );
+  }
+}
+
+class _ThreeLinePhraseCard extends StatelessWidget {
+  final String nativeScript;
+  final String transliteration;
+  final String meaning;
+
+  const _ThreeLinePhraseCard({
+    required this.nativeScript,
+    required this.transliteration,
+    required this.meaning,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final controller = context.watch<TutorController>();
+    final saved = controller.isPhraseSaved(nativeScript);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: colorScheme.surface.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(12),
+        border: Border(
+          left: BorderSide(color: colorScheme.secondary, width: 3.5),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SelectableText(
+                  nativeScript,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                SelectableText(
+                  transliteration,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                SelectableText(
+                  meaning,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: () => controller.toggleSavedPhrase(
+              nativeScript: nativeScript,
+              transliteration: transliteration,
+              meaning: meaning,
+            ),
+            icon: Icon(
+              saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+              size: 20,
+              color: saved ? colorScheme.secondary : colorScheme.onSurfaceVariant,
+            ),
+            tooltip: saved ? 'Remove bookmark' : 'Save phrase',
+          ),
+        ],
       ),
     );
   }
@@ -174,7 +305,7 @@ class _AudioButton extends StatelessWidget {
     return Material(
       color: active
           ? colorScheme.primaryContainer
-          : colorScheme.surface.withValues(alpha: 0.8),
+          : colorScheme.surface.withValues(alpha: 0.85),
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),

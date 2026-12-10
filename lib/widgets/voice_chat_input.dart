@@ -15,7 +15,18 @@ class VoiceChatInput extends StatefulWidget {
 
 class _VoiceChatInputState extends State<VoiceChatInput> {
   final TextEditingController _textController = TextEditingController();
-  bool _holdingMic = false;
+  bool _hasText = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController.addListener(() {
+      final nonEmpty = _textController.text.trim().isNotEmpty;
+      if (nonEmpty != _hasText) {
+        setState(() => _hasText = nonEmpty);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -34,41 +45,38 @@ class _VoiceChatInputState extends State<VoiceChatInput> {
     );
   }
 
-  Future<void> _onMicHoldStart(TutorController controller) async {
+  Future<void> _toggleTapToSpeak(TutorController controller) async {
     if (controller.isSending) return;
-    setState(() => _holdingMic = true);
-    final started = await controller.startHoldToSpeak();
-    if (!started && mounted) {
-      setState(() => _holdingMic = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Microphone permission is required to speak.'),
-          action: SnackBarAction(
-            label: 'Settings',
-            onPressed: openAppSettings,
-          ),
-        ),
-      );
-    }
-  }
 
-  Future<void> _onMicHoldEnd(TutorController controller) async {
-    if (!_holdingMic) return;
-    setState(() => _holdingMic = false);
-    final spoken = await controller.stopHoldToSpeak();
-    if (spoken.isNotEmpty) {
-      await controller.sendChatMessage(
-        text: spoken,
-        isVoiceMessage: true,
-        roleplay: widget.roleplay,
-      );
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No speech detected. Hold the mic button while speaking.'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+    if (!controller.isListening) {
+      final started = await controller.startHoldToSpeak();
+      if (!started && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Microphone permission is required to speak.'),
+            action: SnackBarAction(
+              label: 'Settings',
+              onPressed: openAppSettings,
+            ),
+          ),
+        );
+      }
+    } else {
+      final spoken = await controller.stopHoldToSpeak();
+      if (spoken.isNotEmpty) {
+        await controller.sendChatMessage(
+          text: spoken,
+          isVoiceMessage: true,
+          roleplay: widget.roleplay,
+        );
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No speech detected. Tap the mic and speak clearly.'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
     }
   }
 
@@ -83,146 +91,133 @@ class _VoiceChatInputState extends State<VoiceChatInput> {
       decoration: BoxDecoration(
         color: colorScheme.surface,
         border: Border(
-          top: BorderSide(color: colorScheme.outlineVariant.withValues(alpha: 0.5)),
+          top: BorderSide(color: colorScheme.outlineVariant.withValues(alpha: 0.45)),
         ),
       ),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (controller.isListening)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer.withValues(alpha: 0.7),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.graphic_eq_rounded, color: colorScheme.primary),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        controller.liveTranscript.isEmpty
-                            ? 'Listening (${isTargetLangInput ? controller.language.displayName : "English / Kanglish / Hinglish"})...'
-                            : controller.liveTranscript,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+        child: controller.isListening
+            ? _buildListeningBar(context, controller, isTargetLangInput)
+            : _buildCompactInputPill(context, controller, isTargetLangInput),
+      ),
+    );
+  }
+
+  Widget _buildListeningBar(
+    BuildContext context,
+    TutorController controller,
+    bool isTargetLangInput,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: colorScheme.errorContainer.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: colorScheme.error.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: controller.cancelListening,
+            icon: const Icon(Icons.close_rounded),
+            tooltip: 'Cancel',
+          ),
+          Expanded(
+            child: Text(
+              controller.liveTranscript.isEmpty
+                  ? 'Listening (${isTargetLangInput ? controller.language.displayName : "English / Hinglish"})... Tap stop to send'
+                  : controller.liveTranscript,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.error,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => _toggleTapToSpeak(controller),
+            icon: const Icon(Icons.stop_rounded, size: 20),
+            label: const Text('Send'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompactInputPill(
+    BuildContext context,
+    TutorController controller,
+    bool isTargetLangInput,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Row(
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: controller.toggleSpeechInputMode,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: colorScheme.surface,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                isTargetLangInput ? controller.language.nativeLabel : 'EN',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.primary,
                     ),
-                  ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: TextField(
+              controller: _textController,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _sendTypedMessage(controller),
+              decoration: InputDecoration(
+                hintText: 'Message ${controller.language.displayName} tutor...',
+                isDense: true,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 10,
                 ),
               ),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _textController,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _sendTypedMessage(controller),
-                    decoration: InputDecoration(
-                      hintText:
-                          'Type in ${controller.language.displayName} or English...',
-                      filled: true,
-                      fillColor: colorScheme.surfaceContainerHighest
-                          .withValues(alpha: 0.45),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  onPressed: controller.isSending
-                      ? null
-                      : () => _sendTypedMessage(controller),
-                  icon: const Icon(Icons.send_rounded),
-                  tooltip: 'Send message',
-                ),
-              ],
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                ActionChip(
-                  avatar: const Icon(Icons.translate_rounded, size: 16),
-                  label: Text(
-                    isTargetLangInput
-                        ? 'Mic: ${controller.language.displayName}'
-                        : 'Mic: Kanglish / Hinglish',
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
-                  onPressed: controller.toggleSpeechInputMode,
-                  tooltip: 'Switch microphone recognition language',
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: GestureDetector(
-                    onLongPressStart: (_) => _onMicHoldStart(controller),
-                    onLongPressEnd: (_) => _onMicHoldEnd(controller),
-                    onLongPressCancel: () => _onMicHoldEnd(controller),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: controller.isListening
-                            ? colorScheme.error
-                            : colorScheme.primary,
-                        borderRadius: BorderRadius.circular(26),
-                        boxShadow: [
-                          BoxShadow(
-                            color: (controller.isListening
-                                    ? colorScheme.error
-                                    : colorScheme.primary)
-                                .withValues(alpha: 0.28),
-                            blurRadius: controller.isListening ? 14 : 6,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            controller.isListening
-                                ? Icons.mic_rounded
-                                : Icons.mic_none_rounded,
-                            color: Colors.white,
-                            size: 24,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            controller.isListening
-                                ? 'Release to Send'
-                                : 'Hold to Speak',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall
-                                ?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+          ),
+          if (_hasText)
+            IconButton.filled(
+              onPressed: controller.isSending
+                  ? null
+                  : () => _sendTypedMessage(controller),
+              icon: const Icon(Icons.arrow_upward_rounded, size: 20),
+              tooltip: 'Send message',
+            )
+          else
+            IconButton.filled(
+              onPressed: controller.isSending
+                  ? null
+                  : () => _toggleTapToSpeak(controller),
+              icon: const Icon(Icons.mic_rounded, size: 22),
+              tooltip: 'Tap to speak',
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

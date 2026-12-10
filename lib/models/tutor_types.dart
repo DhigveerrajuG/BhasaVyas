@@ -2,31 +2,47 @@ import 'package:flutter/material.dart';
 
 enum TutorLanguage {
   kannada,
-  hindi;
+  hindi,
+  tamil,
+  malayalam,
+  telugu;
 
   String get displayName => switch (this) {
         TutorLanguage.kannada => 'Kannada',
         TutorLanguage.hindi => 'Hindi',
+        TutorLanguage.tamil => 'Tamil',
+        TutorLanguage.malayalam => 'Malayalam',
+        TutorLanguage.telugu => 'Telugu',
       };
 
   String get nativeLabel => switch (this) {
         TutorLanguage.kannada => 'ಕನ್ನಡ',
         TutorLanguage.hindi => 'हिन्दी',
+        TutorLanguage.tamil => 'தமிழ்',
+        TutorLanguage.malayalam => 'മലയാളം',
+        TutorLanguage.telugu => 'తెలుగు',
       };
 
   String get ttsLocale => switch (this) {
         TutorLanguage.kannada => 'kn-IN',
         TutorLanguage.hindi => 'hi-IN',
+        TutorLanguage.tamil => 'ta-IN',
+        TutorLanguage.malayalam => 'ml-IN',
+        TutorLanguage.telugu => 'te-IN',
       };
 
-  String get sttLocale => switch (this) {
-        TutorLanguage.kannada => 'kn-IN',
-        TutorLanguage.hindi => 'hi-IN',
-      };
+  String get sttLocale => ttsLocale;
 
   String get dialectContext => switch (this) {
-        TutorLanguage.kannada => 'spoken Karnataka Kannada (Bengaluru/Mysuru everyday conversational style)',
+        TutorLanguage.kannada =>
+          'spoken Karnataka Kannada (Bengaluru/Mysuru everyday conversational style)',
         TutorLanguage.hindi => 'natural everyday conversational Hindi',
+        TutorLanguage.tamil =>
+          'natural everyday spoken Tamil (Chennai/Tamil Nadu conversational style)',
+        TutorLanguage.malayalam =>
+          'natural everyday spoken Malayalam (Kerala conversational style)',
+        TutorLanguage.telugu =>
+          'natural everyday spoken Telugu (Hyderabad/Andhra/Telangana conversational style)',
       };
 }
 
@@ -130,6 +146,8 @@ class RoleplayScenario {
   final String id;
   final String title;
   final String subtitle;
+  final String category;
+  final Color accentColor;
   final IconData icon;
   final String aiCharacter;
   final String locationContext;
@@ -138,10 +156,56 @@ class RoleplayScenario {
     required this.id,
     required this.title,
     required this.subtitle,
+    required this.category,
+    required this.accentColor,
     required this.icon,
     required this.aiCharacter,
     required this.locationContext,
   });
+}
+
+class SavedPhrase {
+  final String id;
+  final TutorLanguage language;
+  final String nativeScript;
+  final String transliteration;
+  final String meaning;
+  final DateTime savedAt;
+
+  const SavedPhrase({
+    required this.id,
+    required this.language,
+    required this.nativeScript,
+    required this.transliteration,
+    required this.meaning,
+    required this.savedAt,
+  });
+
+  factory SavedPhrase.fromJson(Map<String, dynamic> json) {
+    final langName = (json['language'] ?? '').toString();
+    final lang = TutorLanguage.values.firstWhere(
+      (e) => e.name == langName,
+      orElse: () => TutorLanguage.kannada,
+    );
+    return SavedPhrase(
+      id: (json['id'] ?? '').toString(),
+      language: lang,
+      nativeScript: (json['native_script'] ?? '').toString(),
+      transliteration: (json['transliteration'] ?? '').toString(),
+      meaning: (json['meaning'] ?? '').toString(),
+      savedAt: DateTime.tryParse((json['saved_at'] ?? '').toString()) ??
+          DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'language': language.name,
+        'native_script': nativeScript,
+        'transliteration': transliteration,
+        'meaning': meaning,
+        'saved_at': savedAt.toIso8601String(),
+      };
 }
 
 class LessonItem {
@@ -209,8 +273,20 @@ class DailyLesson {
         (phraseList.isNotEmpty
             ? phraseList.first.toJson()
             : {
-                'native_script': language == TutorLanguage.kannada ? 'ನಮಸ್ಕಾರ, ಹೇಗಿದ್ದೀರಾ?' : 'नमस्ते, आप कैसे हैं?',
-                'transliteration': language == TutorLanguage.kannada ? 'Namaskara, hegiddira?' : 'Namaste, aap kaise hain?',
+                'native_script': switch (language) {
+                  TutorLanguage.kannada => 'ನಮಸ್ಕಾರ, ಹೇಗಿದ್ದೀರಾ?',
+                  TutorLanguage.hindi => 'नमस्ते, आप कैसे हैं?',
+                  TutorLanguage.tamil => 'வணக்கம், எப்படி இருக்கிறீர்கள்?',
+                  TutorLanguage.malayalam => 'നമസ്കാരം, സുഖമാണോ?',
+                  TutorLanguage.telugu => 'నమస్కారం, ఎలా ఉన్నారు?',
+                },
+                'transliteration': switch (language) {
+                  TutorLanguage.kannada => 'Namaskara, hegiddira?',
+                  TutorLanguage.hindi => 'Namaste, aap kaise hain?',
+                  TutorLanguage.tamil => 'Vanakkam, eppadi irukkireergal?',
+                  TutorLanguage.malayalam => 'Namaskaram, sughamaano?',
+                  TutorLanguage.telugu => 'Namaskaram, ela unnaru?',
+                },
                 'meaning': 'Hello, how are you?',
               });
 

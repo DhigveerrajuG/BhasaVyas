@@ -16,7 +16,6 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
   String? _quizTranscript;
   PronunciationFeedback? _quizFeedback;
   bool _isEvaluatingQuiz = false;
-  bool _holdingQuizMic = false;
 
   @override
   void initState() {
@@ -29,48 +28,56 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
     });
   }
 
-  Future<void> _startQuizMic(TutorController controller) async {
-    setState(() => _holdingQuizMic = true);
-    final started = await controller.startHoldToSpeak();
-    if (!started && mounted) {
-      setState(() => _holdingQuizMic = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Microphone permission is required for the speaking quiz.'),
-          action: SnackBarAction(label: 'Settings', onPressed: openAppSettings),
-        ),
-      );
-    }
-  }
-
-  Future<void> _stopQuizMic(TutorController controller, LessonItem target) async {
-    if (!_holdingQuizMic) return;
-    setState(() => _holdingQuizMic = false);
-    final spoken = await controller.stopHoldToSpeak();
-    if (spoken.isEmpty) return;
-
-    setState(() {
-      _quizTranscript = spoken;
-      _isEvaluatingQuiz = true;
-      _quizFeedback = null;
-    });
-
-    try {
-      final fb = await controller.evaluateSpeakingQuiz(
-        target: target,
-        spokenText: spoken,
-      );
-      if (mounted) {
-        setState(() => _quizFeedback = fb);
-      }
-    } catch (e) {
-      if (mounted) {
+  Future<void> _toggleQuizMic(
+    TutorController controller,
+    LessonItem target,
+  ) async {
+    if (!controller.isListening) {
+      final started = await controller.startHoldToSpeak();
+      if (!started && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+          const SnackBar(
+            content: Text('Microphone permission is required for the speaking quiz.'),
+            action: SnackBarAction(label: 'Settings', onPressed: openAppSettings),
+          ),
         );
       }
-    } finally {
-      if (mounted) setState(() => _isEvaluatingQuiz = false);
+    } else {
+      final spoken = await controller.stopHoldToSpeak();
+      if (spoken.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No speech detected. Tap to speak clearly.'),
+            ),
+          );
+        }
+        return;
+      }
+
+      setState(() {
+        _quizTranscript = spoken;
+        _isEvaluatingQuiz = true;
+        _quizFeedback = null;
+      });
+
+      try {
+        final fb = await controller.evaluateSpeakingQuiz(
+          target: target,
+          spokenText: spoken,
+        );
+        if (mounted) {
+          setState(() => _quizFeedback = fb);
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _isEvaluatingQuiz = false);
+      }
     }
   }
 
@@ -185,6 +192,32 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
                   ],
                 ),
               ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: colorScheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.local_fire_department_rounded,
+                      size: 16,
+                      color: colorScheme.secondary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${controller.streakCount}d streak',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               IconButton(
                 onPressed: () => controller.fetchDailyLesson(forceRefresh: true),
                 icon: const Icon(Icons.refresh_rounded),
@@ -249,38 +282,37 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
                     item: lesson.speakingQuizPhrase,
                   ),
                   const SizedBox(height: 10),
-                  GestureDetector(
-                    onLongPressStart: (_) => _startQuizMic(controller),
-                    onLongPressEnd: (_) =>
-                        _stopQuizMic(controller, lesson.speakingQuizPhrase),
-                    onLongPressCancel: () =>
-                        _stopQuizMic(controller, lesson.speakingQuizPhrase),
-                    child: Container(
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: controller.isListening
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: controller.isListening
                             ? colorScheme.error
                             : colorScheme.primary,
-                        borderRadius: BorderRadius.circular(25),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.mic_rounded, color: Colors.white),
-                          const SizedBox(width: 8),
-                          Text(
-                            controller.isListening
-                                ? 'Listening... Release to Check'
-                                : 'Hold to Repeat Aloud',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
+                      onPressed: () =>
+                          _toggleQuizMic(controller, lesson.speakingQuizPhrase),
+                      icon: Icon(
+                        controller.isListening
+                            ? Icons.stop_rounded
+                            : Icons.mic_rounded,
+                      ),
+                      label: Text(
+                        controller.isListening
+                            ? 'Tap to Stop & Check'
+                            : 'Tap to Repeat Aloud',
                       ),
                     ),
                   ),
+                  if (controller.isListening &&
+                      controller.liveTranscript.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      controller.liveTranscript,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
                   if (_quizTranscript != null) ...[
                     const SizedBox(height: 10),
                     Text(
@@ -335,10 +367,12 @@ class _LessonItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = context.watch<TutorController>();
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final isNormal =
         controller.activeSpeakingId == id && !controller.isSlowSpeaking;
     final isSlow =
         controller.activeSpeakingId == id && controller.isSlowSpeaking;
+    final saved = controller.isPhraseSaved(item.nativeScript);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -347,17 +381,42 @@ class _LessonItemCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              item.nativeScript,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    item.nativeScript,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => controller.toggleSavedPhrase(
+                    nativeScript: item.nativeScript,
+                    transliteration: item.transliteration,
+                    meaning: item.meaning,
+                  ),
+                  icon: Icon(
+                    saved
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                    size: 20,
+                    color: saved
+                        ? colorScheme.secondary
+                        : colorScheme.onSurfaceVariant,
+                  ),
+                  tooltip: saved ? 'Remove bookmark' : 'Save phrase',
+                ),
+              ],
             ),
             const SizedBox(height: 2),
             Text(
               item.transliteration,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.primary,
+                color: colorScheme.primary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -368,7 +427,7 @@ class _LessonItemCard extends StatelessWidget {
               Text(
                 item.usageNote!,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ],

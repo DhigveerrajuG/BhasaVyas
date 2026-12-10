@@ -14,7 +14,7 @@
     </queries>
 
     <application
-        android:label="Bheeshma Tutor"
+        android:label="BhasaVyas"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

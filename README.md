@@ -1,22 +1,22 @@
-# Bheeshmam — Kannada & Hindi AI Voice & Text Tutor
+# BhasaVyas — Indian Languages AI Voice & Text Tutor
 
 [![Build Android APK](https://github.com/DhigveerrajuG/Bheeshmam/actions/workflows/android-apk.yml/badge.svg)](https://github.com/DhigveerrajuG/Bheeshmam/actions/workflows/android-apk.yml)
 [![Latest Release](https://img.shields.io/github/v/release/DhigveerrajuG/Bheeshmam?label=Android%20APK)](https://github.com/DhigveerrajuG/Bheeshmam/releases/tag/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Bheeshmam** is a cross-platform Flutter mobile app powered by **Google Gemini (`gemini-2.5-flash`)** that acts exclusively as an interactive voice and text tutor for spoken **Kannada (`ಕನ್ನಡ`)** and **Hindi (`हिन्दी`)**.
+**BhasaVyas** is a cross-platform Flutter mobile app powered by **Google Gemini (`gemini-2.5-flash`)** that acts exclusively as an interactive voice and text tutor for spoken **Kannada (`ಕನ್ನಡ`)**, **Hindi (`हिन्दी`)**, **Tamil (`தமிழ்`)**, **Malayalam (`മലയാളം`)**, and **Telugu (`తెలుగు`)**.
 
 ---
 
 ## Features
 
-- **Language & Level Controls**: Instant top-bar toggle between **Kannada (`ಕನ್ನಡ`)** and **Hindi (`हिन्दी`)** plus proficiency selection (**Beginner**, **Intermediate**, **Conversational**).
+- **5-Language Selector & Level Controls**: Quick top-bar language picker for **Kannada (`ಕನ್ನಡ`)**, **Hindi (`हिन्दी`)**, **Tamil (`தமிழ்`)**, **Malayalam (`മലയാളം`)**, and **Telugu (`తెలుగు`)**, plus proficiency selection (**Beginner**, **Intermediate**, **Conversational**).
 - **Voice-First ChatGPT-Style Tutor**:
-  - **Hold-to-Speak Microphone** supporting Kannada (`kn-IN`), Hindi (`hi-IN`), and Indian English / Kanglish / Hinglish (`en-IN`).
-  - **Auto-Speak AI Replies** (toggleable) plus **Listen (`1.0x`)** and **`0.75x` Slow** playback buttons on every AI message bubble.
+  - **Tap-to-Speak Microphone** supporting native languages and Indian English / Hinglish (`en-IN`).
+  - **Auto-Speak AI Replies** plus **Listen (`1.0x`)** and **`0.75x` Slow** playback buttons on every AI message bubble.
   - **Pronunciation & Fluency Feedback**: Voice messages receive a **1–10 score** and a concise tip on specific syllables or words to improve.
-- **3-Line Structured Teaching Format**: Every taught phrase is presented in **Native Script**, **English Transliteration**, and **English Meaning**, ending with a follow-up prompt in the target language.
-- **5-Minute Daily Bite-Sized Lessons**: Generates 5 essential vocabulary words, 2 common phrases, and an interactive **Hold to Repeat Aloud** speaking quiz.
+- **3-Line Structured Teaching Cards & Bookmarks**: Every taught phrase renders in styled **Native Script**, **English Transliteration**, and **English Meaning** tiers with 1-tap **Bookmark / Saved Phrases**.
+- **5-Minute Daily Lessons & Streak Counter**: Generates 5 essential vocabulary words, 2 common phrases, an interactive **Tap to Repeat Aloud** speaking quiz, and tracks your daily practice streak.
 - **7 Karnataka-Specific Roleplay Scenarios**:
   1. Auto-rickshaw ride (meter/fare & drop directions)
   2. BMTC bus travel (bus stops & buying a ticket)
