@@ -14,6 +14,9 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  static const String _appVersion =
+      String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
+
   late final TextEditingController _keyController;
   bool _obscureKey = true;
   bool _testingKey = false;
@@ -94,13 +97,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
 
     try {
-      final uri = Uri.parse(
-        'https://api.github.com/repos/DhigveerrajuG/BhasaVyas/releases/tags/latest',
+      var uri = Uri.parse(
+        'https://api.github.com/repos/DhigveerrajuG/BhasaVyas/releases/latest',
       );
-      final resp = await http.get(
+      var resp = await http.get(
         uri,
         headers: {'Accept': 'application/vnd.github+json'},
       );
+      if (resp.statusCode != 200) {
+        uri = Uri.parse(
+          'https://api.github.com/repos/DhigveerrajuG/BhasaVyas/releases/tags/latest',
+        );
+        resp = await http.get(
+          uri,
+          headers: {'Accept': 'application/vnd.github+json'},
+        );
+      }
       if (resp.statusCode != 200) {
         setState(() {
           _updateStatus = 'No published APK release found yet on GitHub.';
@@ -109,6 +121,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
 
       final data = jsonDecode(resp.body) as Map<String, dynamic>;
+      final tagName = (data['tag_name'] ?? 'latest').toString();
       final publishedAt = (data['published_at'] ?? '').toString();
       final assets = (data['assets'] as List<dynamic>? ?? []);
       String? apkUrl;
@@ -123,8 +136,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() {
         _latestApkUrl = apkUrl;
         _updateStatus = apkUrl != null
-            ? 'Latest build available (published ${publishedAt.split('T').first}).'
-            : 'Release found, but no APK asset attached yet.';
+            ? 'Installed: v$_appVersion • Latest: $tagName (published ${publishedAt.split('T').first}).'
+            : 'Release $tagName found, but no APK asset attached yet.';
       });
     } catch (_) {
       setState(() {
@@ -282,7 +295,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Whenever you push to main on GitHub, a new APK is built automatically.',
+            'Installed version: v$_appVersion. Whenever you push to main on GitHub, a new versioned APK is built automatically.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

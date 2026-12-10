@@ -1,0 +1,28 @@
+# Changelog
+
+All notable updates to **BhasaVyas** from initial release to the latest build.
+
+## [1.0.x] — Versioned CI Releases & Keystore Signing
+- Automatic semantic build versioning (`v1.0.<build_number>`) in GitHub Releases and in-app **Settings → App Updates**.
+- Permanent Android release keystore signing via GitHub Secrets so updates install in place and preserve all user progress.
+- Automatic retry + fallback across `gemini-3.5-flash-lite`, `gemini-2.5-flash-lite`, and `gemini-2.5-flash` on `503`/`429` demand spikes.
+
+## [0.5.0] — BhasaVyas Redesign & 5 Languages
+- Renamed app to **BhasaVyas** with warm indigo & saffron palette and `Plus Jakarta Sans` typography.
+- Added **Tamil (`தமிழ்`)**, **Malayalam (`മലയാളം`)**, and **Telugu (`తెలుగు`)** alongside Kannada (`ಕನ್ನಡ`) and Hindi (`हिन्दी`).
+- Replaced Hold-to-Speak with **Tap-to-Speak** inside a compact single-row ChatGPT-style input pill.
+- Added **3-line visual phrase cards** (Native Script / Transliteration / Meaning), **Bookmark / Saved Phrases**, **Daily Streak Counter**, **Auto-Scroll**, **Resume** badges on roleplays, and a clean onboarding card.
+- Updated Gemini API integration to `gemini-3.5-flash-lite`, removed unsupported parameters, and eliminated model prefilling.
+
+## [0.4.0] — Detailed API Key Verification & Repo Hygiene
+- Displayed exact Gemini API error details in **Settings** when verifying keys (`AQ...` / `AIza...`).
+- Added `.gitignore`, MIT `LICENSE`, and a full `README.md`.
+
+## [0.3.0] — Auto-Speak, Persistence & GitHub Releases
+- Added **Auto-Speak AI Replies** (ChatGPT Voice style).
+- Persisted user preferences, Free Chat history, and Roleplay histories locally in `SharedPreferences`.
+- Added in-app **Check for Update** in Settings and automated Android APK builds on GitHub Actions.
+
+## [0.1.0] — Initial Release (Bheeshma Tutor)
+- Built core Flutter chat tutor for **Kannada** and **Hindi** with **Beginner / Intermediate / Conversational** levels.
+- Added **Listen (`1.0x`)** and **`0.75x` Slow** playback, **Pronunciation & Fluency Score (1–10)**, **5-Minute Daily Lessons** with speaking quiz, and **7 Karnataka Roleplay Scenarios**.
