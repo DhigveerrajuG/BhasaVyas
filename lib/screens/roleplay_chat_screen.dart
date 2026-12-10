@@ -17,6 +17,7 @@ class RoleplayChatScreen extends StatefulWidget {
 class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
   final ScrollController _scrollController = ScrollController();
   int _lastItemCount = 0;
+  bool _showSettingHint = true;
 
   @override
   void dispose() {
@@ -68,6 +69,40 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
       ),
       body: Column(
         children: [
+          if (_showSettingHint)
+            Material(
+              color: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHighest
+                  .withValues(alpha: 0.55),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      widget.scenario.icon,
+                      size: 16,
+                      color: widget.scenario.accentColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        widget.scenario.locationContext,
+                        style: Theme.of(context).textTheme.bodySmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => setState(() => _showSettingHint = false),
+                      icon: const Icon(Icons.close_rounded, size: 16),
+                      tooltip: 'Hide hint',
+                    ),
+                  ],
+                ),
+              ),
+            ),
           Expanded(
             child: ListView.builder(
               controller: _scrollController,

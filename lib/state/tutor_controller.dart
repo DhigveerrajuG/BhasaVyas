@@ -46,6 +46,8 @@ class TutorController extends ChangeNotifier {
   DailyLesson? _dailyLesson;
   int _streakCount = 0;
   String? _lastPracticeDate;
+  bool _isTodayLessonCompleted = false;
+  int? _todayBestQuizScore;
   bool _isLoadingLesson = false;
   String? _lessonError;
 
@@ -67,6 +69,8 @@ class TutorController extends ChangeNotifier {
   List<ChatMessage> get freeChatMessages => List.unmodifiable(_freeChatMessages);
   List<SavedPhrase> get savedPhrases => List.unmodifiable(_savedPhrases);
   int get streakCount => _streakCount;
+  bool get isTodayLessonCompleted => _isTodayLessonCompleted;
+  int? get todayBestQuizScore => _todayBestQuizScore;
   DailyLesson? get dailyLesson => _dailyLesson;
   bool get isLoadingLesson => _isLoadingLesson;
   String? get lessonError => _lessonError;
@@ -644,8 +648,15 @@ $openMeaning''';
   String _lessonCacheKey() =>
       'daily_lesson_${_todayKey()}_${_language.name}_${_level.name}';
 
+  String _lessonScoreKey() =>
+      'daily_lesson_score_${_todayKey()}_${_language.name}_${_level.name}';
+
   Future<void> _loadCachedDailyLesson() async {
     final prefs = await SharedPreferences.getInstance();
+    final savedScore = prefs.getInt(_lessonScoreKey());
+    _isTodayLessonCompleted = savedScore != null;
+    _todayBestQuizScore = savedScore;
+
     final raw = prefs.getString(_lessonCacheKey());
     if (raw != null) {
       try {
@@ -657,9 +668,9 @@ $openMeaning''';
           level: _level,
         );
         _lessonError = null;
-        notifyListeners();
       } catch (_) {}
     }
+    notifyListeners();
   }
 
   Future<void> fetchDailyLesson({bool forceRefresh = false}) async {
@@ -701,6 +712,15 @@ $openMeaning''';
       preferredModel: _selectedModel,
     );
     await recordPracticeToday();
+    final prefs = await SharedPreferences.getInstance();
+    final best = (_todayBestQuizScore == null ||
+            feedback.score > _todayBestQuizScore!)
+        ? feedback.score
+        : _todayBestQuizScore!;
+    _isTodayLessonCompleted = true;
+    _todayBestQuizScore = best;
+    await prefs.setInt(_lessonScoreKey(), best);
+    notifyListeners();
     return feedback;
   }
 
