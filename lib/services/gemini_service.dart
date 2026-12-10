@@ -15,22 +15,53 @@ class GeminiResponse {
 }
 
 class GeminiService {
-  static const String _model = 'gemini-3.5-flash-lite';
-  static const String _baseUrl =
-      'https://generativelanguage.googleapis.com/v1beta/models/$_model:generateContent';
+  static const List<String> _models = [
+    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash-lite',
+    'gemini-2.5-flash',
+  ];
 
   Future<http.Response> _postGenerateContent({
     required String apiKey,
     required Map<String, dynamic> body,
-  }) {
-    return http.post(
-      Uri.parse(_baseUrl),
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey.trim(),
-      },
-      body: jsonEncode(body),
-    );
+  }) async {
+    http.Response? lastResponse;
+    final headers = {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey.trim(),
+    };
+    final encodedBody = jsonEncode(body);
+
+    for (final model in _models) {
+      final url = Uri.parse(
+        'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
+      );
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final response = await http.post(
+          url,
+          headers: headers,
+          body: encodedBody,
+        );
+        lastResponse = response;
+
+        if (response.statusCode == 200) {
+          return response;
+        }
+        // Fail fast on auth/bad-request errors (do not retry/fallback).
+        if (response.statusCode != 503 &&
+            response.statusCode != 429 &&
+            response.statusCode != 404) {
+          return response;
+        }
+        if (response.statusCode == 404) {
+          break; // Try next fallback model immediately.
+        }
+        if (attempt == 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 1500));
+        }
+      }
+    }
+    return lastResponse!;
   }
 
   String _buildSystemInstruction({
