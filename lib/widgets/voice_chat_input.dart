@@ -49,7 +49,25 @@ class _VoiceChatInputState extends State<VoiceChatInput> {
     if (controller.isSending) return;
 
     if (!controller.isListening) {
-      final started = await controller.startHoldToSpeak();
+      final started = await controller.startHoldToSpeak(
+        onAutoComplete: (spoken) async {
+          if (!mounted) return;
+          if (spoken.isNotEmpty) {
+            await controller.sendChatMessage(
+              text: spoken,
+              isVoiceMessage: true,
+              roleplay: widget.roleplay,
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('No speech detected. Tap the mic and speak clearly.'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          }
+        },
+      );
       if (!started && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -191,7 +209,8 @@ class _VoiceChatInputState extends State<VoiceChatInput> {
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _sendTypedMessage(controller),
               decoration: InputDecoration(
-                hintText: 'Message ${controller.language.displayName} tutor...',
+                hintText:
+                    'Chat or translate to ${controller.language.displayName}...',
                 isDense: true,
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(

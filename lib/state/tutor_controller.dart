@@ -497,7 +497,9 @@ $openMeaning''';
     }
   }
 
-  Future<bool> startHoldToSpeak() async {
+  Future<bool> startHoldToSpeak({
+    ValueChanged<String>? onAutoComplete,
+  }) async {
     final granted = await speech.ensureMicrophonePermission();
     if (!granted) return false;
 
@@ -511,6 +513,15 @@ $openMeaning''';
         onResult: (words) {
           _liveTranscript = words;
           notifyListeners();
+        },
+        onAutoDone: () async {
+          if (!_isListening) return;
+          _isListening = false;
+          final captured = _liveTranscript.trim();
+          _liveTranscript = '';
+          notifyListeners();
+          await speech.stopListening();
+          onAutoComplete?.call(captured);
         },
       );
       return true;
@@ -531,7 +542,7 @@ $openMeaning''';
   }
 
   Future<void> cancelListening() async {
-    await speech.stopListening();
+    await speech.cancelListening();
     _isListening = false;
     _liveTranscript = '';
     notifyListeners();

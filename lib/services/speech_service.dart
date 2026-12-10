@@ -9,6 +9,8 @@ class SpeechService {
 
   bool _sttInitialized = false;
   bool _ttsInitialized = false;
+  ValueChanged<String>? _statusHandler;
+  VoidCallback? _errorHandler;
 
   Future<PermissionStatus> checkMicrophonePermission() async {
     return Permission.microphone.status;
@@ -25,7 +27,14 @@ class SpeechService {
     if (_sttInitialized) return true;
     try {
       _sttInitialized = await _stt.initialize(
-        onError: (err) => debugPrint('STT error: ${err.errorMsg}'),
+        onError: (err) {
+          debugPrint('STT error: ${err.errorMsg}');
+          _errorHandler?.call();
+        },
+        onStatus: (status) {
+          debugPrint('STT status: $status');
+          _statusHandler?.call(status);
+        },
       );
       return _sttInitialized;
     } catch (e) {
@@ -37,29 +46,63 @@ class SpeechService {
   Future<void> startListening({
     required String localeId,
     required ValueChanged<String> onResult,
+    VoidCallback? onAutoDone,
   }) async {
     final ready = await initStt();
     if (!ready) {
       throw Exception('Speech recognition is not available on this device.');
     }
     await _tts.stop();
+    if (_stt.isListening) {
+      await _stt.stop();
+    }
+
+    var completed = false;
+    void notifyDoneOnce() {
+      if (completed) return;
+      completed = true;
+      _statusHandler = null;
+      _errorHandler = null;
+      onAutoDone?.call();
+    }
+
+    _statusHandler = (status) {
+      if (status == 'done' || status == 'notListening') {
+        notifyDoneOnce();
+      }
+    };
+    _errorHandler = notifyDoneOnce;
+
     await _stt.listen(
       localeId: localeId,
+      listenFor: const Duration(seconds: 30),
+      pauseFor: const Duration(seconds: 2),
       listenOptions: SpeechListenOptions(
-        listenMode: ListenMode.dictation,
+        listenMode: ListenMode.confirmation,
         partialResults: true,
-        cancelOnError: false,
+        cancelOnError: true,
       ),
       onResult: (result) {
         onResult(result.recognizedWords);
+        if (result.finalResult) {
+          notifyDoneOnce();
+        }
       },
     );
   }
 
   Future<void> stopListening() async {
+    _statusHandler = null;
+    _errorHandler = null;
     if (_stt.isListening) {
       await _stt.stop();
     }
+  }
+
+  Future<void> cancelListening() async {
+    _statusHandler = null;
+    _errorHandler = null;
+    await _stt.cancel();
   }
 
   Future<void> _initTts() async {
@@ -68,7 +111,7 @@ class SpeechService {
     _ttsInitialized = true;
   }
 
-  /// Speaks [text] in [locale] (`kn-IN` or `hi-IN`).
+  /// Speaks [text] in [locale] (`kn-IN`, `hi-IN`, `ta-IN`, `ml-IN`, `te-IN`).
   /// In flutter_tts, 0.50 is natural conversational speed on Android/iOS,
   /// so 0.75x slow speed corresponds to 0.375.
   Future<void> speak({
