@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../data/offline_phrases.dart';
 import '../models/tutor_types.dart';
@@ -40,10 +41,17 @@ class SavedPhrasesScreen extends StatelessWidget {
   }
 }
 
-class _SavedTab extends StatelessWidget {
+class _SavedTab extends StatefulWidget {
   final List<SavedPhrase> phrases;
 
   const _SavedTab({required this.phrases});
+
+  @override
+  State<_SavedTab> createState() => _SavedTabState();
+}
+
+class _SavedTabState extends State<_SavedTab> {
+  TutorLanguage? _filterLanguage;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +59,7 @@ class _SavedTab extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    if (phrases.isEmpty) {
+    if (widget.phrases.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -84,104 +92,165 @@ class _SavedTab extends StatelessWidget {
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: phrases.length,
-      itemBuilder: (context, index) {
-        final phrase = phrases[index];
-        final isNormal =
-            controller.activeSpeakingId == phrase.id && !controller.isSlowSpeaking;
-        final isSlow =
-            controller.activeSpeakingId == phrase.id && controller.isSlowSpeaking;
+    final filtered = _filterLanguage == null
+        ? widget.phrases
+        : widget.phrases.where((p) => p.language == _filterLanguage).toList();
 
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+    return Column(
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: Row(
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: FilterChip(
+                  label: const Text('All'),
+                  selected: _filterLanguage == null,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (_) => setState(() => _filterLanguage = null),
+                ),
+              ),
+              ...TutorLanguage.values.map((lang) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    label: Text(lang.nativeLabel),
+                    selected: _filterLanguage == lang,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => setState(() => _filterLanguage = lang),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: filtered.length,
+            itemBuilder: (context, index) {
+              final phrase = filtered[index];
+              final isNormal = controller.activeSpeakingId == phrase.id &&
+                  !controller.isSlowSpeaking;
+              final isSlow = controller.activeSpeakingId == phrase.id &&
+                  controller.isSlowSpeaking;
+
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${phrase.language.nativeLabel} • ${phrase.language.displayName}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () {
+                              Clipboard.setData(
+                                ClipboardData(
+                                  text:
+                                      '${phrase.nativeScript}\n${phrase.transliteration}\n${phrase.meaning}',
+                                ),
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Copied phrase to clipboard'),
+                                  duration: Duration(seconds: 1),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.copy_rounded, size: 18),
+                            tooltip: 'Copy',
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () =>
+                                controller.removeSavedPhrase(phrase.id),
+                            icon: const Icon(Icons.delete_outline_rounded,
+                                size: 20),
+                            tooltip: 'Remove',
+                          ),
+                        ],
                       ),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '${phrase.language.nativeLabel} • ${phrase.language.displayName}',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colorScheme.primary,
-                          fontWeight: FontWeight.w700,
+                      const SizedBox(height: 8),
+                      Text(
+                        phrase.nativeScript,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => controller.removeSavedPhrase(phrase.id),
-                      icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                      tooltip: 'Remove',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  phrase.nativeScript,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                      const SizedBox(height: 2),
+                      Text(
+                        phrase.transliteration,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(phrase.meaning, style: theme.textTheme.bodyMedium),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          TextButton.icon(
+                            onPressed: () => controller.speakMessage(
+                              messageId: phrase.id,
+                              text: phrase.nativeScript,
+                              slow: false,
+                            ),
+                            icon: Icon(
+                              isNormal
+                                  ? Icons.stop_rounded
+                                  : Icons.volume_up_rounded,
+                              size: 18,
+                            ),
+                            label: Text(isNormal ? 'Stop' : 'Listen'),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => controller.speakMessage(
+                              messageId: phrase.id,
+                              text: phrase.nativeScript,
+                              slow: true,
+                            ),
+                            icon: Icon(
+                              isSlow
+                                  ? Icons.stop_rounded
+                                  : Icons.slow_motion_video_rounded,
+                              size: 18,
+                            ),
+                            label: Text(isSlow ? 'Stop' : '0.75x Slow'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  phrase.transliteration,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(phrase.meaning, style: theme.textTheme.bodyMedium),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    TextButton.icon(
-                      onPressed: () => controller.speakMessage(
-                        messageId: phrase.id,
-                        text: phrase.nativeScript,
-                        slow: false,
-                      ),
-                      icon: Icon(
-                        isNormal ? Icons.stop_rounded : Icons.volume_up_rounded,
-                        size: 18,
-                      ),
-                      label: Text(isNormal ? 'Stop' : 'Listen'),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => controller.speakMessage(
-                        messageId: phrase.id,
-                        text: phrase.nativeScript,
-                        slow: true,
-                      ),
-                      icon: Icon(
-                        isSlow
-                            ? Icons.stop_rounded
-                            : Icons.slow_motion_video_rounded,
-                        size: 18,
-                      ),
-                      label: Text(isSlow ? 'Stop' : '0.75x Slow'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              );
+            },
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 }

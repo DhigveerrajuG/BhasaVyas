@@ -88,6 +88,40 @@ class _ChatTabState extends State<ChatTab> {
             },
           ),
         ),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: messages.length <= 1 && !controller.isSending
+              ? Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: controller.language.starterPrompts.map((prompt) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ActionChip(
+                            avatar: Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 15,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            label: Text(
+                              prompt,
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                            onPressed: () => controller.sendChatMessage(
+                              text: prompt,
+                              isVoiceMessage: false,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
         const VoiceChatInput(),
       ],
     );

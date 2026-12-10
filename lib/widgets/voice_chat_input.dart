@@ -115,9 +115,12 @@ class _VoiceChatInputState extends State<VoiceChatInput> {
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       child: SafeArea(
         top: false,
-        child: controller.isListening
-            ? _buildListeningBar(context, controller, isTargetLangInput)
-            : _buildCompactInputPill(context, controller, isTargetLangInput),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          child: controller.isListening
+              ? _buildListeningBar(context, controller, isTargetLangInput)
+              : _buildCompactInputPill(context, controller, isTargetLangInput),
+        ),
       ),
     );
   }

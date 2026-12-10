@@ -23,9 +23,10 @@ class _RoleplaysTabState extends State<RoleplaysTab> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
+    final allScenarios = getRoleplaysForLanguage(controller.language);
     final filtered = _selectedCategory == 'All'
-        ? kKarnatakaRoleplays
-        : kKarnatakaRoleplays
+        ? allScenarios
+        : allScenarios
             .where((s) => s.category == _selectedCategory)
             .toList();
 

@@ -8,29 +8,35 @@ import 'package:bheeshma/screens/home_screen.dart';
 import 'package:bheeshma/state/tutor_controller.dart';
 
 void main() {
-  test('All 5 languages and 7 roleplay scenarios are defined', () {
+  test('All 5 languages have adaptive roleplays and offline phrases', () {
     expect(TutorLanguage.values.length, 5);
-    expect(TutorLanguage.values, containsAll([
-      TutorLanguage.kannada,
-      TutorLanguage.hindi,
-      TutorLanguage.tamil,
-      TutorLanguage.malayalam,
-      TutorLanguage.telugu,
-    ]));
-
-    expect(kKarnatakaRoleplays.length, 7);
     for (final lang in TutorLanguage.values) {
+      final scenarios = getRoleplaysForLanguage(lang);
+      expect(scenarios.length, 7);
+      expect(scenarios.map((e) => e.id), containsAll([
+        'auto_rickshaw',
+        'city_bus',
+        'house_help',
+        'landlord',
+        'local_food',
+        'vegetable_market',
+        'office_small_talk',
+      ]));
       expect(kOfflineSurvivalPhrases[lang]?.length, 6);
     }
-    expect(kKarnatakaRoleplays.map((e) => e.id), containsAll([
-      'auto_rickshaw',
-      'bmtc_bus',
-      'house_help',
-      'landlord',
-      'darshini_hotel',
-      'vegetable_market',
-      'office_small_talk',
-    ]));
+
+    expect(
+      getRoleplaysForLanguage(TutorLanguage.kannada)[1].title,
+      'BMTC bus travel',
+    );
+    expect(
+      getRoleplaysForLanguage(TutorLanguage.tamil)[1].title,
+      'MTC bus travel',
+    );
+    expect(
+      getRoleplaysForLanguage(TutorLanguage.telugu)[1].title,
+      'TSRTC / Metro travel',
+    );
   });
 
   testWidgets('HomeScreen renders BhasaVyas header, language pill, and 3 tabs', (tester) async {
