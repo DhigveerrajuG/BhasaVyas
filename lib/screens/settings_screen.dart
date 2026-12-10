@@ -17,6 +17,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _keyController;
   bool _obscureKey = true;
   bool _testingKey = false;
+  String? _keyStatusMessage;
+  bool _keyStatusIsError = false;
   bool _checkingUpdate = false;
   String? _updateStatus;
   String? _latestApkUrl;
@@ -48,35 +50,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await controller.saveApiKey(key);
 
     if (key.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('API key cleared.')),
-        );
-      }
+      setState(() {
+        _keyStatusMessage = 'API key cleared.';
+        _keyStatusIsError = false;
+      });
       return;
     }
 
-    setState(() => _testingKey = true);
+    setState(() {
+      _testingKey = true;
+      _keyStatusMessage = null;
+    });
     try {
-      final ok = await controller.testApiKey(key);
+      final errorMessage = await controller.testApiKey(key);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              ok
-                  ? 'Gemini API key saved and verified!'
-                  : 'Key saved, but Gemini returned an error. Please double-check your key.',
-            ),
-          ),
-        );
+        setState(() {
+          if (errorMessage == null) {
+            _keyStatusMessage = 'Gemini API key saved and verified!';
+            _keyStatusIsError = false;
+          } else {
+            _keyStatusMessage = errorMessage;
+            _keyStatusIsError = true;
+          }
+        });
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Saved key. Could not reach Gemini to verify right now.'),
-          ),
-        );
+        setState(() {
+          _keyStatusMessage = 'Could not reach Gemini: $e';
+          _keyStatusIsError = true;
+        });
       }
     } finally {
       if (mounted) setState(() => _testingKey = false);
@@ -157,7 +160,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Bheeshma uses gemini-2.5-flash. Your API key is stored locally on this device.',
+            'BhasaVyas uses gemini-2.5-flash. Paste your Gemini API key (starts with AQ... or AIza...). Stored locally on this device.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -168,7 +171,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             obscureText: _obscureKey,
             decoration: InputDecoration(
               labelText: 'Gemini API Key',
-              hintText: 'AIza...',
+              hintText: 'AQ...',
               border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 onPressed: () => setState(() => _obscureKey = !_obscureKey),
@@ -193,6 +196,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 : const Icon(Icons.save_rounded),
             label: Text(_testingKey ? 'Verifying...' : 'Save & Verify Key'),
           ),
+          if (_keyStatusMessage != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _keyStatusIsError
+                    ? theme.colorScheme.errorContainer
+                    : Colors.green.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: SelectableText(
+                _keyStatusMessage!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: _keyStatusIsError
+                      ? theme.colorScheme.onErrorContainer
+                      : Colors.green.shade800,
+                ),
+              ),
+            ),
+          ],
           const Divider(height: 36),
           Text(
             'Voice & Microphone',
@@ -217,7 +240,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: const Text('Microphone Permission'),
             subtitle: Text(
               _micStatus?.isGranted == true
-                  ? 'Granted — ready for Hold-to-Speak'
+                  ? 'Granted — ready for Tap-to-Speak'
                   : 'Not granted — tap Allow to enable voice tutoring',
             ),
             trailing: TextButton(

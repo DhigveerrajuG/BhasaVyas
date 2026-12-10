@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'screens/home_screen.dart';
 import 'state/tutor_controller.dart';
@@ -11,31 +12,43 @@ void main() async {
   runApp(
     ChangeNotifierProvider.value(
       value: controller,
-      child: const BheeshmaApp(),
+      child: const BhasaVyasApp(),
     ),
   );
 }
 
-class BheeshmaApp extends StatelessWidget {
-  const BheeshmaApp({super.key});
+class BhasaVyasApp extends StatelessWidget {
+  const BhasaVyasApp({super.key});
+
+  static const _primarySeed = Color(0xFF3B38A0);
+  static const _secondaryAccent = Color(0xFFE06D3B);
 
   @override
   Widget build(BuildContext context) {
+    final lightScheme = ColorScheme.fromSeed(
+      seedColor: _primarySeed,
+      secondary: _secondaryAccent,
+      brightness: Brightness.light,
+    );
+    final darkScheme = ColorScheme.fromSeed(
+      seedColor: _primarySeed,
+      secondary: _secondaryAccent,
+      brightness: Brightness.dark,
+    );
+
     return MaterialApp(
-      title: 'Bheeshma Tutor',
+      title: 'BhasaVyas',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF4F46E5),
-          brightness: Brightness.light,
-        ),
+        colorScheme: lightScheme,
+        textTheme: GoogleFonts.plusJakartaSansTextTheme(),
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF6366F1),
-          brightness: Brightness.dark,
+        colorScheme: darkScheme,
+        textTheme: GoogleFonts.plusJakartaSansTextTheme(
+          ThemeData.dark().textTheme,
         ),
       ),
       themeMode: ThemeMode.system,

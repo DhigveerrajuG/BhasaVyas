@@ -36,7 +36,7 @@ jobs:
       - name: Generate Android runner files while preserving custom Manifest
         run: |
           cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml
-          flutter create . --org com.bheeshma --project-name bheeshma --platforms android
+          flutter create . --org com.bhasavyas --project-name bhasavyas --platforms android
           rm -f test/widget_test.dart
           cp /tmp/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           if [ -f android/app/build.gradle.kts ]; then
@@ -68,7 +68,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: bheeshma-tutor-android-apk
+          name: bhasavyas-tutor-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
 

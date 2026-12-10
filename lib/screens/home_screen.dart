@@ -5,6 +5,7 @@ import '../state/tutor_controller.dart';
 import 'chat_tab.dart';
 import 'daily_lesson_tab.dart';
 import 'roleplays_tab.dart';
+import 'saved_phrases_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -23,6 +24,62 @@ class _HomeScreenState extends State<HomeScreen> {
     RoleplaysTab(),
   ];
 
+  void _showLanguagePicker(BuildContext context, TutorController controller) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            children: [
+              Text(
+                'Choose Language',
+                style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              ...TutorLanguage.values.map((lang) {
+                final selected = lang == controller.language;
+                return ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  selected: selected,
+                  leading: CircleAvatar(
+                    backgroundColor: selected
+                        ? Theme.of(ctx).colorScheme.primary
+                        : Theme.of(ctx).colorScheme.surfaceContainerHighest,
+                    foregroundColor: selected
+                        ? Colors.white
+                        : Theme.of(ctx).colorScheme.onSurface,
+                    child: Text(
+                      lang.nativeLabel.characters.first,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  title: Text('${lang.displayName} (${lang.nativeLabel})'),
+                  trailing: selected
+                      ? Icon(
+                          Icons.check_circle_rounded,
+                          color: Theme.of(ctx).colorScheme.primary,
+                        )
+                      : null,
+                  onTap: () {
+                    controller.setLanguage(lang);
+                    Navigator.of(ctx).pop();
+                  },
+                );
+              }),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<TutorController>();
@@ -30,60 +87,43 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 12,
+        titleSpacing: 16,
         title: Row(
           children: [
-            Expanded(
-              child: SegmentedButton<TutorLanguage>(
-                showSelectedIcon: false,
-                style: ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  padding: WidgetStateProperty.all(
-                    const EdgeInsets.symmetric(horizontal: 8),
+            Text(
+              'BhasaVyas',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
                   ),
-                ),
-                segments: const [
-                  ButtonSegment(
-                    value: TutorLanguage.kannada,
-                    label: Text('ಕನ್ನಡ', style: TextStyle(fontSize: 13)),
-                  ),
-                  ButtonSegment(
-                    value: TutorLanguage.hindi,
-                    label: Text('हिन्दी', style: TextStyle(fontSize: 13)),
-                  ),
-                ],
-                selected: {controller.language},
-                onSelectionChanged: (selection) {
-                  controller.setLanguage(selection.first);
-                },
-              ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<ProficiencyLevel>(
-                  value: controller.level,
-                  isDense: true,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                  items: ProficiencyLevel.values
-                      .map(
-                        (lvl) => DropdownMenuItem(
-                          value: lvl,
-                          child: Text(lvl.label),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (lvl) {
-                    if (lvl != null) controller.setProficiencyLevel(lvl);
-                  },
+            const SizedBox(width: 10),
+            InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => _showLanguagePicker(context, controller),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer.withValues(alpha: 0.75),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${controller.language.nativeLabel} • ${controller.language.displayName}',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 16,
+                      color: colorScheme.primary,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -91,15 +131,17 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           IconButton(
-            onPressed: controller.toggleAutoSpeak,
-            icon: Icon(
-              controller.autoSpeak
-                  ? Icons.volume_up_rounded
-                  : Icons.volume_off_rounded,
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SavedPhrasesScreen()),
+              );
+            },
+            icon: Badge(
+              isLabelVisible: controller.savedPhrases.isNotEmpty,
+              label: Text('${controller.savedPhrases.length}'),
+              child: const Icon(Icons.bookmarks_outlined),
             ),
-            tooltip: controller.autoSpeak
-                ? 'Auto-Speak Replies: ON'
-                : 'Auto-Speak Replies: OFF',
+            tooltip: 'Saved Phrases',
           ),
           IconButton(
             onPressed: () {

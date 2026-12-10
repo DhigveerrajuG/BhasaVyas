@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Bheeshma Tutor</string>
+	<string>BhasaVyas</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>bheeshma</string>
+	<string>bhasavyas</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -25,9 +25,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Bheeshma needs microphone access so you can practice speaking Kannada and Hindi and receive pronunciation feedback.</string>
+	<string>BhasaVyas needs microphone access so you can practice speaking Indian languages and receive pronunciation feedback.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Bheeshma uses speech recognition to transcribe your Kannada, Hindi, or English practice phrases.</string>
+	<string>BhasaVyas uses speech recognition to transcribe your practice phrases.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

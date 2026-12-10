@@ -18,6 +18,9 @@ class TutorController extends ChangeNotifier {
   static const _kSpeechInputModePref = 'speech_input_mode';
   static const _kFreeChatHistoryPref = 'free_chat_history';
   static const _kRoleplayHistoryPrefix = 'roleplay_history_';
+  static const _kSavedPhrasesPref = 'saved_phrases';
+  static const _kStreakCountPref = 'daily_streak_count';
+  static const _kLastPracticeDatePref = 'last_practice_date';
 
   final GeminiService _gemini = GeminiService();
   final SpeechService speech = SpeechService();
@@ -30,8 +33,12 @@ class TutorController extends ChangeNotifier {
 
   final List<ChatMessage> _freeChatMessages = [];
   final Map<String, List<ChatMessage>> _roleplayChats = {};
+  final List<SavedPhrase> _savedPhrases = [];
+  final Set<String> _savedRoleplayIds = {};
 
   DailyLesson? _dailyLesson;
+  int _streakCount = 0;
+  String? _lastPracticeDate;
   bool _isLoadingLesson = false;
   String? _lessonError;
 
@@ -49,6 +56,8 @@ class TutorController extends ChangeNotifier {
   bool get hasApiKey => _apiKey.trim().isNotEmpty;
 
   List<ChatMessage> get freeChatMessages => List.unmodifiable(_freeChatMessages);
+  List<SavedPhrase> get savedPhrases => List.unmodifiable(_savedPhrases);
+  int get streakCount => _streakCount;
   DailyLesson? get dailyLesson => _dailyLesson;
   bool get isLoadingLesson => _isLoadingLesson;
   String? get lessonError => _lessonError;
@@ -68,9 +77,10 @@ class TutorController extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     _apiKey = prefs.getString(_kApiKeyPref) ?? '';
     final langName = prefs.getString(_kLanguagePref);
-    if (langName == TutorLanguage.hindi.name) {
-      _language = TutorLanguage.hindi;
-    }
+    _language = TutorLanguage.values.firstWhere(
+      (e) => e.name == langName,
+      orElse: () => TutorLanguage.kannada,
+    );
     final levelName = prefs.getString(_kLevelPref);
     _level = ProficiencyLevel.values.firstWhere(
       (e) => e.name == levelName,
@@ -83,10 +93,103 @@ class TutorController extends ChangeNotifier {
     }
 
     _loadSavedFreeChat(prefs);
+    _loadSavedPhrases(prefs);
+    _loadStreak(prefs);
+    for (final key in prefs.getKeys()) {
+      if (key.startsWith(_kRoleplayHistoryPrefix)) {
+        _savedRoleplayIds.add(key.substring(_kRoleplayHistoryPrefix.length));
+      }
+    }
     _seedWelcomeMessage();
     await _loadCachedDailyLesson();
     notifyListeners();
   }
+
+  void _loadSavedPhrases(SharedPreferences prefs) {
+    final raw = prefs.getString(_kSavedPhrasesPref);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      _savedPhrases.addAll(
+        list.map((e) => SavedPhrase.fromJson(Map<String, dynamic>.from(e as Map))),
+      );
+    } catch (_) {}
+  }
+
+  void _loadStreak(SharedPreferences prefs) {
+    _streakCount = prefs.getInt(_kStreakCountPref) ?? 0;
+    _lastPracticeDate = prefs.getString(_kLastPracticeDatePref);
+  }
+
+  Future<void> recordPracticeToday() async {
+    final today = _todayKey();
+    if (_lastPracticeDate == today) return;
+
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    final yesterdayKey =
+        '${yesterday.year}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')}';
+
+    if (_lastPracticeDate == yesterdayKey) {
+      _streakCount += 1;
+    } else {
+      _streakCount = 1;
+    }
+    _lastPracticeDate = today;
+    notifyListeners();
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_kStreakCountPref, _streakCount);
+    await prefs.setString(_kLastPracticeDatePref, today);
+  }
+
+  bool isPhraseSaved(String nativeScript) {
+    final key = nativeScript.trim();
+    return _savedPhrases.any((p) => p.nativeScript.trim() == key);
+  }
+
+  Future<void> toggleSavedPhrase({
+    required String nativeScript,
+    required String transliteration,
+    required String meaning,
+  }) async {
+    final key = nativeScript.trim();
+    final existingIdx = _savedPhrases.indexWhere((p) => p.nativeScript.trim() == key);
+    if (existingIdx >= 0) {
+      _savedPhrases.removeAt(existingIdx);
+    } else {
+      _savedPhrases.insert(
+        0,
+        SavedPhrase(
+          id: 'sp_${DateTime.now().microsecondsSinceEpoch}',
+          language: _language,
+          nativeScript: nativeScript.trim(),
+          transliteration: transliteration.trim(),
+          meaning: meaning.trim(),
+          savedAt: DateTime.now(),
+        ),
+      );
+    }
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _kSavedPhrasesPref,
+      jsonEncode(_savedPhrases.map((p) => p.toJson()).toList()),
+    );
+  }
+
+  Future<void> removeSavedPhrase(String id) async {
+    _savedPhrases.removeWhere((p) => p.id == id);
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _kSavedPhrasesPref,
+      jsonEncode(_savedPhrases.map((p) => p.toJson()).toList()),
+    );
+  }
+
+  bool hasRoleplayHistory(String scenarioId) =>
+      (_roleplayChats[scenarioId]?.length ?? 0) > 1 ||
+      _savedRoleplayIds.contains(scenarioId);
 
   void _loadSavedFreeChat(SharedPreferences prefs) {
     final raw = prefs.getString(_kFreeChatHistoryPref);
@@ -126,36 +229,53 @@ class TutorController extends ChangeNotifier {
   }
 
   ChatMessage _buildWelcomeMessage(TutorLanguage lang) {
-    if (lang == TutorLanguage.kannada) {
-      return ChatMessage(
-        id: 'welcome_kn_${DateTime.now().millisecondsSinceEpoch}',
-        isUser: false,
-        timestamp: DateTime.now(),
-        ttsText: 'ನಮಸ್ಕಾರ! ಕನ್ನಡ ಕಲಿಯಲು ಸ್ವಾಗತ. ನಿಮ್ಮ ಹೆಸರು ಏನು?',
-        text: '''Namaskara! Welcome to your Kannada tutor. Let's practice everyday spoken Karnataka Kannada!
+    final (greetingNative, greetingTranslit, questionNative, questionTranslit) =
+        switch (lang) {
+      TutorLanguage.kannada => (
+          'ನಮಸ್ಕಾರ! ಕನ್ನಡ ಕಲಿಯಲು ಸ್ವಾಗತ.',
+          'Namaskara! Kannada kaliyalu swagata.',
+          'ನಿಮ್ಮ ಹೆಸರು ಏನು?',
+          'Nimma hesaru enu?',
+        ),
+      TutorLanguage.hindi => (
+          'नमस्ते! हिन्दी सीखने में आपका स्वागत है।',
+          'Namaste! Hindi seekhne mein aapka swagat hai.',
+          'आपका नाम क्या है?',
+          'Aapka naam kya hai?',
+        ),
+      TutorLanguage.tamil => (
+          'வணக்கம்! தமிழ் கற்க வரவேற்கிறோம்.',
+          'Vanakkam! Tamil karka varaverkirom.',
+          'உங்கள் பெயர் என்ன?',
+          'Ungal peyar enna?',
+        ),
+      TutorLanguage.malayalam => (
+          'നമസ്കാരം! മലയാളം പഠിക്കാൻ സ്വാഗതം.',
+          'Namaskaram! Malayalam padikkan swagatham.',
+          'നിങ്ങളുടെ പേര് എന്താണ്?',
+          'Ningalude peru enthanu?',
+        ),
+      TutorLanguage.telugu => (
+          'నమస్కారం! తెలుగు నేర్చుకోవడానికి స్వాగతం.',
+          'Namaskaram! Telugu nerchukovadaniki swagatam.',
+          'మీ పేరు ఏమిటి?',
+          'Mee peru emiti?',
+        ),
+    };
 
-ನಮಸ್ಕಾರ! ಕನ್ನಡ ಕಲಿಯಲು ಸ್ವಾಗತ.
-Namaskara! Kannada kaliyalu swagata.
-Hello! Welcome to learning Kannada.
-
-ನಿಮ್ಮ ಹೆಸರು ಏನು?
-Nimma hesaru enu?
-What is your name?''',
-      );
-    }
     return ChatMessage(
-      id: 'welcome_hi_${DateTime.now().millisecondsSinceEpoch}',
+      id: 'welcome_${lang.name}_${DateTime.now().millisecondsSinceEpoch}',
       isUser: false,
       timestamp: DateTime.now(),
-      ttsText: 'नमस्ते! हिन्दी सीखने में आपका स्वागत है। आपका नाम क्या है?',
-      text: '''Namaste! Welcome to your Hindi tutor. Let's practice natural conversational Hindi!
+      ttsText: '$greetingNative $questionNative',
+      text: '''Welcome to BhasaVyas! Let's practice everyday spoken ${lang.displayName}.
 
-नमस्ते! हिन्दी सीखने में आपका स्वागत है।
-Namaste! Hindi seekhne mein aapka swagat hai.
-Hello! Welcome to learning Hindi.
+$greetingNative
+$greetingTranslit
+Hello! Welcome to learning ${lang.displayName}.
 
-आपका नाम क्या है?
-Aapka naam kya hai?
+$questionNative
+$questionTranslit
 What is your name?''',
     );
   }
@@ -235,17 +355,40 @@ What is your name?''',
       } catch (_) {}
     }
 
-    final opening = _language == TutorLanguage.kannada
-        ? '''Roleplay started: ${scenario.title} (${scenario.aiCharacter}).
+    final (openNative, openTranslit, openMeaning) = switch (_language) {
+      TutorLanguage.kannada => (
+          'ನಮಸ್ಕಾರ! ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?',
+          'Namaskara! Hege sahaya madali?',
+          'Hello! How can I help you?',
+        ),
+      TutorLanguage.hindi => (
+          'नमस्ते! बताइए, क्या मदद करूँ?',
+          'Namaste! Bataiye, kya madad karoon?',
+          'Hello! Tell me, how can I help you?',
+        ),
+      TutorLanguage.tamil => (
+          'வணக்கம்! எப்படி உதவலாம்?',
+          'Vanakkam! Eppadi udhavalaam?',
+          'Hello! How can I help you?',
+        ),
+      TutorLanguage.malayalam => (
+          'നമസ്കാരം! എങ്ങനെ സഹായിക്കാം?',
+          'Namaskaram! Engane sahayikkam?',
+          'Hello! How can I help you?',
+        ),
+      TutorLanguage.telugu => (
+          'నమస్కారం! ఎలా సహాయం చేయాలి?',
+          'Namaskaram! Ela sahayam cheyali?',
+          'Hello! How can I help you?',
+        ),
+    };
 
-ನಮಸ್ಕಾರ! ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು?
-Namaskara! Ellige hogabeku?
-Hello! Where do you want to go? / How can I help you?'''
-        : '''Roleplay started: ${scenario.title} (${scenario.aiCharacter}).
+    final opening =
+        '''Roleplay started: ${scenario.title} (${scenario.aiCharacter}).
 
-नमस्ते! बताइए, क्या मदद करूँ?
-Namaste! Bataiye, kya madad karoon?
-Hello! Tell me, how can I help you?''';
+$openNative
+$openTranslit
+$openMeaning''';
 
     _roleplayChats[scenario.id] = [
       ChatMessage(
@@ -253,9 +396,7 @@ Hello! Tell me, how can I help you?''';
         isUser: false,
         timestamp: DateTime.now(),
         text: opening,
-        ttsText: _language == TutorLanguage.kannada
-            ? 'ನಮಸ್ಕಾರ! ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು?'
-            : 'नमस्ते! बताइए, क्या मदद करूँ?',
+        ttsText: openNative,
       ),
     ];
     notifyListeners();
@@ -263,6 +404,7 @@ Hello! Tell me, how can I help you?''';
 
   void resetRoleplay(RoleplayScenario scenario) {
     _roleplayChats.remove(scenario.id);
+    _savedRoleplayIds.remove(scenario.id);
     SharedPreferences.getInstance().then(
       (prefs) => prefs.remove('$_kRoleplayHistoryPrefix${scenario.id}'),
     );
@@ -323,8 +465,10 @@ Hello! Tell me, how can I help you?''';
       if (roleplay == null) {
         await _saveFreeChat();
       } else {
+        _savedRoleplayIds.add(roleplay.id);
         await _saveRoleplayChat(roleplay.id);
       }
+      await recordPracticeToday();
 
       if (_autoSpeak) {
         final toSpeak = (aiMessage.ttsText ?? aiMessage.text).trim();
@@ -384,6 +528,13 @@ Hello! Tell me, how can I help you?''';
     _liveTranscript = '';
     notifyListeners();
     return captured;
+  }
+
+  Future<void> cancelListening() async {
+    await speech.stopListening();
+    _isListening = false;
+    _liveTranscript = '';
+    notifyListeners();
   }
 
   Future<void> speakMessage({
@@ -470,13 +621,15 @@ Hello! Tell me, how can I help you?''';
   Future<PronunciationFeedback> evaluateSpeakingQuiz({
     required LessonItem target,
     required String spokenText,
-  }) {
-    return _gemini.evaluateQuizAttempt(
+  }) async {
+    final feedback = await _gemini.evaluateQuizAttempt(
       apiKey: _apiKey,
       language: _language,
       target: target,
       spokenText: spokenText,
     );
+    await recordPracticeToday();
+    return feedback;
   }
 
   @override
