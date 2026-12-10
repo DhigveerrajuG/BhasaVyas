@@ -2,6 +2,13 @@
 
 All notable updates to **BhasaVyas** from initial release to the latest build.
 
+## [2.0.0] — Ground-Up Architecture Rewrite & Adaptive Roleplays
+- Extracted `LocalStorage` repository ([local_storage.dart](lib/data/local_storage.dart)) from `TutorController` for clean separation of persistence and UI state.
+- Adapted all 7 Roleplay scenarios dynamically per selected language (Bengaluru/Kannada, Chennai/Tamil, Kochi/Malayalam, Hyderabad/Telugu, Delhi/Mumbai/Hindi).
+- Added **Starter Prompt Chips** in Free Chat for 1-tap translation and conversation starters.
+- Added **Language Filter Chips** and **1-Tap Copy** in **Phrasebook → Saved**.
+- Updated CI release policy: GitHub Releases are now published only on `v*` version tags or manual workflow dispatch (major updates), while PRs and `main` pushes run checks and build artifacts.
+
 ## [1.0.x] — Offline Phrasebook, Completion State & UI Consistency
 - Added **Daily Lesson Completed** badge with best daily quiz score in **Daily Lesson**.
 - Added **Offline Essentials** survival phrases for all 5 languages in the **Phrasebook** screen.

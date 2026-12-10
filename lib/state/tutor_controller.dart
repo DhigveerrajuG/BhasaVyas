@@ -1,6 +1,5 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../data/local_storage.dart';
 import '../models/tutor_types.dart';
 import '../services/gemini_service.dart';
 import '../services/speech_service.dart';
@@ -11,25 +10,22 @@ enum SpeechInputMode {
 }
 
 class TutorController extends ChangeNotifier {
-  static const _kApiKeyPref = 'gemini_api_key';
-  static const _kLanguagePref = 'tutor_language';
-  static const _kLevelPref = 'proficiency_level';
-  static const _kAutoSpeakPref = 'auto_speak_replies';
-  static const _kSpeechInputModePref = 'speech_input_mode';
-  static const _kFreeChatHistoryPref = 'free_chat_history';
-  static const _kRoleplayHistoryPrefix = 'roleplay_history_';
-  static const _kSavedPhrasesPref = 'saved_phrases';
-  static const _kStreakCountPref = 'daily_streak_count';
-  static const _kLastPracticeDatePref = 'last_practice_date';
-  static const _kSelectedModelPref = 'selected_gemini_model';
-
   static const List<String> availableModels = [
     'gemini-3.5-flash-lite',
     'gemini-3.8-flash',
   ];
 
-  final GeminiService _gemini = GeminiService();
-  final SpeechService speech = SpeechService();
+  final LocalStorage _storage;
+  final GeminiService _gemini;
+  final SpeechService speech;
+
+  TutorController({
+    LocalStorage? storage,
+    GeminiService? gemini,
+    SpeechService? speechService,
+  })  : _storage = storage ?? LocalStorage(),
+        _gemini = gemini ?? GeminiService(),
+        speech = speechService ?? SpeechService();
 
   TutorLanguage _language = TutorLanguage.kannada;
   ProficiencyLevel _level = ProficiencyLevel.beginner;
@@ -88,157 +84,31 @@ class TutorController extends ChangeNotifier {
       };
 
   Future<void> init() async {
-    final prefs = await SharedPreferences.getInstance();
-    _apiKey = prefs.getString(_kApiKeyPref) ?? '';
-    final langName = prefs.getString(_kLanguagePref);
-    _language = TutorLanguage.values.firstWhere(
-      (e) => e.name == langName,
-      orElse: () => TutorLanguage.kannada,
-    );
-    final levelName = prefs.getString(_kLevelPref);
-    _level = ProficiencyLevel.values.firstWhere(
-      (e) => e.name == levelName,
-      orElse: () => ProficiencyLevel.beginner,
-    );
-    _autoSpeak = prefs.getBool(_kAutoSpeakPref) ?? true;
-    final savedModel = prefs.getString(_kSelectedModelPref);
+    _apiKey = await _storage.getApiKey();
+    _language = await _storage.getLanguage();
+    _level = await _storage.getLevel();
+    _autoSpeak = await _storage.getAutoSpeak();
+
+    final savedModel = await _storage.getSelectedModel();
     if (savedModel != null && availableModels.contains(savedModel)) {
       _selectedModel = savedModel;
     }
-    final inputModeName = prefs.getString(_kSpeechInputModePref);
+
+    final inputModeName = await _storage.getSpeechInputMode();
     if (inputModeName == SpeechInputMode.englishIndia.name) {
       _speechInputMode = SpeechInputMode.englishIndia;
     }
 
-    _loadSavedFreeChat(prefs);
-    _loadSavedPhrases(prefs);
-    _loadStreak(prefs);
-    for (final key in prefs.getKeys()) {
-      if (key.startsWith(_kRoleplayHistoryPrefix)) {
-        _savedRoleplayIds.add(key.substring(_kRoleplayHistoryPrefix.length));
-      }
-    }
+    _freeChatMessages.addAll(await _storage.getFreeChatHistory());
+    _savedPhrases.addAll(await _storage.getSavedPhrases());
+    _savedRoleplayIds.addAll(await _storage.getSavedRoleplayIds());
+    final (streak, lastDate) = await _storage.getStreak();
+    _streakCount = streak;
+    _lastPracticeDate = lastDate;
+
     _seedWelcomeMessage();
     await _loadCachedDailyLesson();
     notifyListeners();
-  }
-
-  void _loadSavedPhrases(SharedPreferences prefs) {
-    final raw = prefs.getString(_kSavedPhrasesPref);
-    if (raw == null || raw.isEmpty) return;
-    try {
-      final list = jsonDecode(raw) as List<dynamic>;
-      _savedPhrases.addAll(
-        list.map((e) => SavedPhrase.fromJson(Map<String, dynamic>.from(e as Map))),
-      );
-    } catch (_) {}
-  }
-
-  void _loadStreak(SharedPreferences prefs) {
-    _streakCount = prefs.getInt(_kStreakCountPref) ?? 0;
-    _lastPracticeDate = prefs.getString(_kLastPracticeDatePref);
-  }
-
-  Future<void> recordPracticeToday() async {
-    final today = _todayKey();
-    if (_lastPracticeDate == today) return;
-
-    final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    final yesterdayKey =
-        '${yesterday.year}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')}';
-
-    if (_lastPracticeDate == yesterdayKey) {
-      _streakCount += 1;
-    } else {
-      _streakCount = 1;
-    }
-    _lastPracticeDate = today;
-    notifyListeners();
-
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_kStreakCountPref, _streakCount);
-    await prefs.setString(_kLastPracticeDatePref, today);
-  }
-
-  bool isPhraseSaved(String nativeScript) {
-    final key = nativeScript.trim();
-    return _savedPhrases.any((p) => p.nativeScript.trim() == key);
-  }
-
-  Future<void> toggleSavedPhrase({
-    required String nativeScript,
-    required String transliteration,
-    required String meaning,
-  }) async {
-    final key = nativeScript.trim();
-    final existingIdx = _savedPhrases.indexWhere((p) => p.nativeScript.trim() == key);
-    if (existingIdx >= 0) {
-      _savedPhrases.removeAt(existingIdx);
-    } else {
-      _savedPhrases.insert(
-        0,
-        SavedPhrase(
-          id: 'sp_${DateTime.now().microsecondsSinceEpoch}',
-          language: _language,
-          nativeScript: nativeScript.trim(),
-          transliteration: transliteration.trim(),
-          meaning: meaning.trim(),
-          savedAt: DateTime.now(),
-        ),
-      );
-    }
-    notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _kSavedPhrasesPref,
-      jsonEncode(_savedPhrases.map((p) => p.toJson()).toList()),
-    );
-  }
-
-  Future<void> removeSavedPhrase(String id) async {
-    _savedPhrases.removeWhere((p) => p.id == id);
-    notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _kSavedPhrasesPref,
-      jsonEncode(_savedPhrases.map((p) => p.toJson()).toList()),
-    );
-  }
-
-  bool hasRoleplayHistory(String scenarioId) =>
-      (_roleplayChats[scenarioId]?.length ?? 0) > 1 ||
-      _savedRoleplayIds.contains(scenarioId);
-
-  void _loadSavedFreeChat(SharedPreferences prefs) {
-    final raw = prefs.getString(_kFreeChatHistoryPref);
-    if (raw == null || raw.isEmpty) return;
-    try {
-      final list = jsonDecode(raw) as List<dynamic>;
-      _freeChatMessages.addAll(
-        list.map((e) => ChatMessage.fromJson(Map<String, dynamic>.from(e as Map))),
-      );
-    } catch (_) {}
-  }
-
-  Future<void> _saveFreeChat() async {
-    final prefs = await SharedPreferences.getInstance();
-    final toSave = _freeChatMessages.length > 40
-        ? _freeChatMessages.sublist(_freeChatMessages.length - 40)
-        : _freeChatMessages;
-    await prefs.setString(
-      _kFreeChatHistoryPref,
-      jsonEncode(toSave.map((m) => m.toJson()).toList()),
-    );
-  }
-
-  Future<void> _saveRoleplayChat(String scenarioId) async {
-    final prefs = await SharedPreferences.getInstance();
-    final list = _roleplayChats[scenarioId] ?? [];
-    final toSave = list.length > 40 ? list.sublist(list.length - 40) : list;
-    await prefs.setString(
-      '$_kRoleplayHistoryPrefix$scenarioId',
-      jsonEncode(toSave.map((m) => m.toJson()).toList()),
-    );
   }
 
   void _seedWelcomeMessage() {
@@ -303,10 +173,10 @@ What is your name?''',
     _language = newLang;
     await speech.stopSpeaking();
     _activeSpeakingId = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kLanguagePref, newLang.name);
+    await _storage.setLanguage(newLang);
 
     _freeChatMessages.add(_buildWelcomeMessage(newLang));
+    await _storage.saveFreeChatHistory(_freeChatMessages);
     _dailyLesson = null;
     notifyListeners();
     await _loadCachedDailyLesson();
@@ -315,8 +185,7 @@ What is your name?''',
   Future<void> setProficiencyLevel(ProficiencyLevel newLevel) async {
     if (_level == newLevel) return;
     _level = newLevel;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kLevelPref, newLevel.name);
+    await _storage.setLevel(newLevel);
     _dailyLesson = null;
     notifyListeners();
     await _loadCachedDailyLesson();
@@ -327,8 +196,7 @@ What is your name?''',
         ? SpeechInputMode.englishIndia
         : SpeechInputMode.targetLanguage;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kSpeechInputModePref, _speechInputMode.name);
+    await _storage.setSpeechInputMode(_speechInputMode.name);
   }
 
   Future<void> toggleAutoSpeak() async {
@@ -338,14 +206,12 @@ What is your name?''',
       _activeSpeakingId = null;
     }
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kAutoSpeakPref, _autoSpeak);
+    await _storage.setAutoSpeak(_autoSpeak);
   }
 
   Future<void> saveApiKey(String key) async {
     _apiKey = key.trim();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kApiKeyPref, _apiKey);
+    await _storage.setApiKey(_apiKey);
     notifyListeners();
   }
 
@@ -353,33 +219,83 @@ What is your name?''',
     if (!availableModels.contains(model) || _selectedModel == model) return;
     _selectedModel = model;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kSelectedModelPref, model);
+    await _storage.setSelectedModel(model);
   }
 
   Future<String?> testApiKey(String key) =>
       _gemini.testApiKey(key, preferredModel: _selectedModel);
 
-  List<ChatMessage> getRoleplayMessages(RoleplayScenario scenario) {
-    return List.unmodifiable(_roleplayChats[scenario.id] ?? []);
+  Future<void> recordPracticeToday() async {
+    final today = _todayKey();
+    if (_lastPracticeDate == today) return;
+
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    final yesterdayKey =
+        '${yesterday.year}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')}';
+
+    _streakCount = (_lastPracticeDate == yesterdayKey) ? _streakCount + 1 : 1;
+    _lastPracticeDate = today;
+    notifyListeners();
+    await _storage.saveStreak(_streakCount, today);
   }
 
-  Future<void> startRoleplayIfNeeded(RoleplayScenario scenario) async {
-    if ((_roleplayChats[scenario.id] ?? []).isNotEmpty) return;
+  bool isPhraseSaved(String nativeScript) {
+    final key = nativeScript.trim();
+    return _savedPhrases.any((p) => p.nativeScript.trim() == key);
+  }
 
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('$_kRoleplayHistoryPrefix${scenario.id}');
-    if (raw != null && raw.isNotEmpty) {
-      try {
-        final list = jsonDecode(raw) as List<dynamic>;
-        if (list.isNotEmpty) {
-          _roleplayChats[scenario.id] = list
-              .map((e) => ChatMessage.fromJson(Map<String, dynamic>.from(e as Map)))
-              .toList();
-          notifyListeners();
-          return;
-        }
-      } catch (_) {}
+  Future<void> toggleSavedPhrase({
+    required String nativeScript,
+    required String transliteration,
+    required String meaning,
+  }) async {
+    final key = nativeScript.trim();
+    final idx = _savedPhrases.indexWhere((p) => p.nativeScript.trim() == key);
+    if (idx >= 0) {
+      _savedPhrases.removeAt(idx);
+    } else {
+      _savedPhrases.insert(
+        0,
+        SavedPhrase(
+          id: 'sp_${DateTime.now().microsecondsSinceEpoch}',
+          language: _language,
+          nativeScript: nativeScript.trim(),
+          transliteration: transliteration.trim(),
+          meaning: meaning.trim(),
+          savedAt: DateTime.now(),
+        ),
+      );
+    }
+    notifyListeners();
+    await _storage.saveSavedPhrases(_savedPhrases);
+  }
+
+  Future<void> removeSavedPhrase(String id) async {
+    _savedPhrases.removeWhere((p) => p.id == id);
+    notifyListeners();
+    await _storage.saveSavedPhrases(_savedPhrases);
+  }
+
+  String _roleplayKey(String scenarioId) => '${_language.name}_$scenarioId';
+
+  bool hasRoleplayHistory(String scenarioId) {
+    final key = _roleplayKey(scenarioId);
+    return (_roleplayChats[key]?.length ?? 0) > 1 ||
+        _savedRoleplayIds.contains(key);
+  }
+
+  List<ChatMessage> getRoleplayMessages(RoleplayScenario scenario) =>
+      List.unmodifiable(_roleplayChats[_roleplayKey(scenario.id)] ?? []);
+
+  Future<void> startRoleplayIfNeeded(RoleplayScenario scenario) async {
+    final key = _roleplayKey(scenario.id);
+    if ((_roleplayChats[key] ?? []).isNotEmpty) return;
+
+    final saved = await _storage.getRoleplayHistory(key);
+    if (saved.isNotEmpty) {
+      _roleplayChats[key] = saved;
+      notifyListeners();
+      return;
     }
 
     final (openNative, openTranslit, openMeaning) = switch (_language) {
@@ -410,39 +326,35 @@ What is your name?''',
         ),
     };
 
-    final opening =
-        '''Roleplay started: ${scenario.title} (${scenario.aiCharacter}).
+    _roleplayChats[key] = [
+      ChatMessage(
+        id: 'rp_open_${key}_${DateTime.now().millisecondsSinceEpoch}',
+        isUser: false,
+        timestamp: DateTime.now(),
+        text: '''Roleplay started: ${scenario.title} (${scenario.aiCharacter}).
 
 $openNative
 $openTranslit
-$openMeaning''';
-
-    _roleplayChats[scenario.id] = [
-      ChatMessage(
-        id: 'rp_open_${scenario.id}_${DateTime.now().millisecondsSinceEpoch}',
-        isUser: false,
-        timestamp: DateTime.now(),
-        text: opening,
+$openMeaning''',
         ttsText: openNative,
       ),
     ];
     notifyListeners();
   }
 
-  void resetRoleplay(RoleplayScenario scenario) {
-    _roleplayChats.remove(scenario.id);
-    _savedRoleplayIds.remove(scenario.id);
-    SharedPreferences.getInstance().then(
-      (prefs) => prefs.remove('$_kRoleplayHistoryPrefix${scenario.id}'),
-    );
-    startRoleplayIfNeeded(scenario);
+  Future<void> resetRoleplay(RoleplayScenario scenario) async {
+    final key = _roleplayKey(scenario.id);
+    _roleplayChats.remove(key);
+    _savedRoleplayIds.remove(key);
+    await _storage.clearRoleplayHistory(key);
+    await startRoleplayIfNeeded(scenario);
   }
 
   Future<void> clearFreeChat() async {
     _freeChatMessages.clear();
     _seedWelcomeMessage();
     notifyListeners();
-    await _saveFreeChat();
+    await _storage.saveFreeChatHistory(_freeChatMessages);
   }
 
   Future<void> sendChatMessage({
@@ -453,18 +365,20 @@ $openMeaning''';
     final trimmed = text.trim();
     if (trimmed.isEmpty || _isSending) return;
 
-    final targetList = roleplay == null
+    final rpKey = roleplay == null ? null : _roleplayKey(roleplay.id);
+    final targetList = rpKey == null
         ? _freeChatMessages
-        : _roleplayChats.putIfAbsent(roleplay.id, () => []);
+        : _roleplayChats.putIfAbsent(rpKey, () => []);
 
-    final userMsg = ChatMessage(
-      id: 'u_${DateTime.now().microsecondsSinceEpoch}',
-      text: trimmed,
-      isUser: true,
-      isVoiceMessage: isVoiceMessage,
-      timestamp: DateTime.now(),
+    targetList.add(
+      ChatMessage(
+        id: 'u_${DateTime.now().microsecondsSinceEpoch}',
+        text: trimmed,
+        isUser: true,
+        isVoiceMessage: isVoiceMessage,
+        timestamp: DateTime.now(),
+      ),
     );
-    targetList.add(userMsg);
     _isSending = true;
     notifyListeners();
 
@@ -490,23 +404,18 @@ $openMeaning''';
       );
       targetList.add(aiMessage);
 
-      if (roleplay == null) {
-        await _saveFreeChat();
+      if (rpKey == null) {
+        await _storage.saveFreeChatHistory(_freeChatMessages);
       } else {
-        _savedRoleplayIds.add(roleplay.id);
-        await _saveRoleplayChat(roleplay.id);
+        _savedRoleplayIds.add(rpKey);
+        await _storage.saveRoleplayHistory(rpKey, targetList);
       }
       await recordPracticeToday();
 
       if (_autoSpeak) {
         final toSpeak = (aiMessage.ttsText ?? aiMessage.text).trim();
         if (toSpeak.isNotEmpty) {
-          // Speak immediately like ChatGPT Voice mode
-          speakMessage(
-            messageId: aiMessage.id,
-            text: toSpeak,
-            slow: false,
-          );
+          speakMessage(messageId: aiMessage.id, text: toSpeak, slow: false);
         }
       }
     } catch (e) {
@@ -527,8 +436,9 @@ $openMeaning''';
 
   Future<void> retryLastMessage({RoleplayScenario? roleplay}) async {
     if (_isSending) return;
-    final targetList =
-        roleplay == null ? _freeChatMessages : _roleplayChats[roleplay.id];
+    final targetList = roleplay == null
+        ? _freeChatMessages
+        : _roleplayChats[_roleplayKey(roleplay.id)];
     if (targetList == null || targetList.isEmpty) return;
 
     while (targetList.isNotEmpty && targetList.last.isError) {
@@ -567,7 +477,6 @@ $openMeaning''';
           notifyListeners();
         },
         onSoundLevel: (level) {
-          // Normalize typical speech_to_text dB range (-2..10) into 0..1
           _soundLevel = ((level + 2.0) / 12.0).clamp(0.0, 1.0);
           notifyListeners();
         },
@@ -575,9 +484,8 @@ $openMeaning''';
           if (!_isListening) return;
           _isListening = false;
           _soundLevel = 0.0;
-          final captured = finalWords.isNotEmpty
-              ? finalWords
-              : _liveTranscript.trim();
+          final captured =
+              finalWords.isNotEmpty ? finalWords : _liveTranscript.trim();
           _liveTranscript = '';
           notifyListeners();
           await speech.stopListening();
@@ -645,30 +553,24 @@ $openMeaning''';
     return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
   }
 
-  String _lessonCacheKey() =>
-      'daily_lesson_${_todayKey()}_${_language.name}_${_level.name}';
-
-  String _lessonScoreKey() =>
-      'daily_lesson_score_${_todayKey()}_${_language.name}_${_level.name}';
-
   Future<void> _loadCachedDailyLesson() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedScore = prefs.getInt(_lessonScoreKey());
+    final today = _todayKey();
+    final savedScore = await _storage.getDailyLessonScore(
+      dateKey: today,
+      language: _language,
+      level: _level,
+    );
     _isTodayLessonCompleted = savedScore != null;
     _todayBestQuizScore = savedScore;
 
-    final raw = prefs.getString(_lessonCacheKey());
-    if (raw != null) {
-      try {
-        final decoded = jsonDecode(raw) as Map<String, dynamic>;
-        _dailyLesson = DailyLesson.fromJson(
-          decoded,
-          dateKey: _todayKey(),
-          language: _language,
-          level: _level,
-        );
-        _lessonError = null;
-      } catch (_) {}
+    final cached = await _storage.getCachedDailyLesson(
+      dateKey: today,
+      language: _language,
+      level: _level,
+    );
+    if (cached != null) {
+      _dailyLesson = cached;
+      _lessonError = null;
     }
     notifyListeners();
   }
@@ -690,8 +592,7 @@ $openMeaning''';
         preferredModel: _selectedModel,
       );
       _dailyLesson = lesson;
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_lessonCacheKey(), jsonEncode(lesson.toJson()));
+      await _storage.saveDailyLesson(lesson);
     } catch (e) {
       _lessonError = e.toString().replaceFirst('Exception: ', '');
     } finally {
@@ -712,14 +613,18 @@ $openMeaning''';
       preferredModel: _selectedModel,
     );
     await recordPracticeToday();
-    final prefs = await SharedPreferences.getInstance();
     final best = (_todayBestQuizScore == null ||
             feedback.score > _todayBestQuizScore!)
         ? feedback.score
         : _todayBestQuizScore!;
     _isTodayLessonCompleted = true;
     _todayBestQuizScore = best;
-    await prefs.setInt(_lessonScoreKey(), best);
+    await _storage.saveDailyLessonScore(
+      dateKey: _todayKey(),
+      language: _language,
+      level: _level,
+      score: best,
+    );
     notifyListeners();
     return feedback;
   }

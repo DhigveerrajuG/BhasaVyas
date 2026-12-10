@@ -44,6 +44,12 @@ enum TutorLanguage {
         TutorLanguage.telugu =>
           'natural everyday spoken Telugu (Hyderabad/Andhra/Telangana conversational style)',
       };
+
+  List<String> get starterPrompts => [
+        'Translate "Where is the nearest metro?" to $displayName',
+        'Teach me 3 polite $displayName greetings',
+        'How do I ask for the price in $displayName?',
+      ];
 }
 
 enum ProficiencyLevel {
@@ -68,7 +74,7 @@ enum ProficiencyLevel {
 }
 
 class PronunciationFeedback {
-  final int score; // 1 to 10
+  final int score;
   final String tip;
 
   const PronunciationFeedback({
@@ -81,7 +87,8 @@ class PronunciationFeedback {
     final parsedScore = rawScore is num ? rawScore.round().clamp(1, 10) : 7;
     return PronunciationFeedback(
       score: parsedScore,
-      tip: (json['pronunciation_tip'] ?? 'Keep practicing clear vowel endings!').toString(),
+      tip: (json['pronunciation_tip'] ?? 'Keep practicing clear vowel endings!')
+          .toString(),
     );
   }
 
@@ -243,8 +250,8 @@ class DailyLesson {
   final TutorLanguage language;
   final ProficiencyLevel level;
   final String topicTitle;
-  final List<LessonItem> vocabulary; // 5 words
-  final List<LessonItem> phrases; // 2 phrases
+  final List<LessonItem> vocabulary;
+  final List<LessonItem> phrases;
   final LessonItem speakingQuizPhrase;
 
   const DailyLesson({

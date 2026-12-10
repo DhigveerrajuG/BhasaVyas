@@ -81,7 +81,7 @@ class GeminiService {
     final roleplayBlock = roleplay == null
         ? 'Mode: Free Chat Language Tutor.'
         : '''
-Mode: Interactive Local Roleplay in Karnataka.
+Mode: Interactive Local Roleplay.
 Your Character: ${roleplay.aiCharacter}.
 Setting: ${roleplay.locationContext}
 Stay in character during the conversation while still acting as a supportive $langName tutor.''';
