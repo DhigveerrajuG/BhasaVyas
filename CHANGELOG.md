@@ -2,7 +2,13 @@
 
 All notable updates to **BhasaVyas** from initial release to the latest build.
 
-## [1.0.x] — Mic Capture Fix, Free Chat Refresh & Cleanup
+## [1.0.x] — Custom Icon, Live Waveform, UX Polish & Model Selector
+- Added custom **BhasaVyas** app icon and native splash screen (`flutter_launcher_icons` & `flutter_native_splash`).
+- Added live sound-level equalizer waveform during Tap-to-Speak listening.
+- Added per-phrase **Play** button on every 3-line teaching card and 1-tap **Retry** on error bubbles.
+- Added Indic `Noto Sans` font fallbacks for Kannada, Devanagari, Tamil, Malayalam, and Telugu.
+- Added consistent Proficiency Level controls across **Daily Lesson** and **Roleplays**, roleplay category filter chips, and loading skeletons.
+- Added **Preferred Gemini Model** selector (`gemini-3.5-flash-lite` / `gemini-3.8-flash`) and collapsed connected API key view in **Settings**.
 - Fixed Android speech capture (`ListenMode.dictation`, 300ms final-result grace window, and automatic fallback to `en-IN` if a device lacks an Indic speech pack) so spoken sentences are captured reliably without false "No speech detected" errors.
 - Added a **New Chat / Refresh** button directly in the Free Chat header bar.
 - Cleaned up legacy `HoldToSpeak` naming and unused handlers across `SpeechService` and `TutorController`.

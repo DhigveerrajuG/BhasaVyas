@@ -21,6 +21,12 @@ class TutorController extends ChangeNotifier {
   static const _kSavedPhrasesPref = 'saved_phrases';
   static const _kStreakCountPref = 'daily_streak_count';
   static const _kLastPracticeDatePref = 'last_practice_date';
+  static const _kSelectedModelPref = 'selected_gemini_model';
+
+  static const List<String> availableModels = [
+    'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
+  ];
 
   final GeminiService _gemini = GeminiService();
   final SpeechService speech = SpeechService();
@@ -30,6 +36,7 @@ class TutorController extends ChangeNotifier {
   SpeechInputMode _speechInputMode = SpeechInputMode.targetLanguage;
   bool _autoSpeak = true;
   String _apiKey = '';
+  String _selectedModel = availableModels.first;
 
   final List<ChatMessage> _freeChatMessages = [];
   final Map<String, List<ChatMessage>> _roleplayChats = {};
@@ -44,6 +51,7 @@ class TutorController extends ChangeNotifier {
 
   bool _isSending = false;
   bool _isListening = false;
+  double _soundLevel = 0.0;
   String _liveTranscript = '';
   String? _activeSpeakingId;
   bool _isSlowSpeaking = false;
@@ -53,6 +61,7 @@ class TutorController extends ChangeNotifier {
   SpeechInputMode get speechInputMode => _speechInputMode;
   bool get autoSpeak => _autoSpeak;
   String get apiKey => _apiKey;
+  String get selectedModel => _selectedModel;
   bool get hasApiKey => _apiKey.trim().isNotEmpty;
 
   List<ChatMessage> get freeChatMessages => List.unmodifiable(_freeChatMessages);
@@ -64,6 +73,7 @@ class TutorController extends ChangeNotifier {
 
   bool get isSending => _isSending;
   bool get isListening => _isListening;
+  double get soundLevel => _soundLevel;
   String get liveTranscript => _liveTranscript;
   String? get activeSpeakingId => _activeSpeakingId;
   bool get isSlowSpeaking => _isSlowSpeaking;
@@ -87,6 +97,10 @@ class TutorController extends ChangeNotifier {
       orElse: () => ProficiencyLevel.beginner,
     );
     _autoSpeak = prefs.getBool(_kAutoSpeakPref) ?? true;
+    final savedModel = prefs.getString(_kSelectedModelPref);
+    if (savedModel != null && availableModels.contains(savedModel)) {
+      _selectedModel = savedModel;
+    }
     final inputModeName = prefs.getString(_kSpeechInputModePref);
     if (inputModeName == SpeechInputMode.englishIndia.name) {
       _speechInputMode = SpeechInputMode.englishIndia;
@@ -331,7 +345,16 @@ What is your name?''',
     notifyListeners();
   }
 
-  Future<String?> testApiKey(String key) => _gemini.testApiKey(key);
+  Future<void> setSelectedModel(String model) async {
+    if (!availableModels.contains(model) || _selectedModel == model) return;
+    _selectedModel = model;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kSelectedModelPref, model);
+  }
+
+  Future<String?> testApiKey(String key) =>
+      _gemini.testApiKey(key, preferredModel: _selectedModel);
 
   List<ChatMessage> getRoleplayMessages(RoleplayScenario scenario) {
     return List.unmodifiable(_roleplayChats[scenario.id] ?? []);
@@ -450,6 +473,7 @@ $openMeaning''';
         userText: trimmed,
         isVoiceMessage: isVoiceMessage,
         roleplay: roleplay,
+        preferredModel: _selectedModel,
       );
 
       final aiMessage = ChatMessage(
@@ -497,6 +521,29 @@ $openMeaning''';
     }
   }
 
+  Future<void> retryLastMessage({RoleplayScenario? roleplay}) async {
+    if (_isSending) return;
+    final targetList =
+        roleplay == null ? _freeChatMessages : _roleplayChats[roleplay.id];
+    if (targetList == null || targetList.isEmpty) return;
+
+    while (targetList.isNotEmpty && targetList.last.isError) {
+      targetList.removeLast();
+    }
+    if (targetList.isEmpty || !targetList.last.isUser) {
+      notifyListeners();
+      return;
+    }
+
+    final lastUserMsg = targetList.removeLast();
+    notifyListeners();
+    await sendChatMessage(
+      text: lastUserMsg.text,
+      isVoiceMessage: lastUserMsg.isVoiceMessage,
+      roleplay: roleplay,
+    );
+  }
+
   Future<bool> startListening({
     ValueChanged<String>? onAutoComplete,
   }) async {
@@ -504,6 +551,7 @@ $openMeaning''';
     if (!granted) return false;
 
     _liveTranscript = '';
+    _soundLevel = 0.0;
     _isListening = true;
     notifyListeners();
 
@@ -514,9 +562,15 @@ $openMeaning''';
           _liveTranscript = words;
           notifyListeners();
         },
+        onSoundLevel: (level) {
+          // Normalize typical speech_to_text dB range (-2..10) into 0..1
+          _soundLevel = ((level + 2.0) / 12.0).clamp(0.0, 1.0);
+          notifyListeners();
+        },
         onAutoDone: (finalWords) async {
           if (!_isListening) return;
           _isListening = false;
+          _soundLevel = 0.0;
           final captured = finalWords.isNotEmpty
               ? finalWords
               : _liveTranscript.trim();
@@ -529,6 +583,7 @@ $openMeaning''';
       return true;
     } catch (_) {
       _isListening = false;
+      _soundLevel = 0.0;
       notifyListeners();
       return false;
     }
@@ -537,6 +592,7 @@ $openMeaning''';
   Future<String> stopListening() async {
     await speech.stopListening();
     _isListening = false;
+    _soundLevel = 0.0;
     final captured = _liveTranscript.trim();
     _liveTranscript = '';
     notifyListeners();
@@ -546,6 +602,7 @@ $openMeaning''';
   Future<void> cancelListening() async {
     await speech.cancelListening();
     _isListening = false;
+    _soundLevel = 0.0;
     _liveTranscript = '';
     notifyListeners();
   }
@@ -619,6 +676,7 @@ $openMeaning''';
         language: _language,
         level: _level,
         dateKey: _todayKey(),
+        preferredModel: _selectedModel,
       );
       _dailyLesson = lesson;
       final prefs = await SharedPreferences.getInstance();
@@ -640,6 +698,7 @@ $openMeaning''';
       language: _language,
       target: target,
       spokenText: spokenText,
+      preferredModel: _selectedModel,
     );
     await recordPracticeToday();
     return feedback;

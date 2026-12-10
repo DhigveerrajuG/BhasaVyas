@@ -142,10 +142,15 @@ class _VoiceChatInputState extends State<VoiceChatInput> {
             icon: const Icon(Icons.close_rounded),
             tooltip: 'Cancel',
           ),
+          _SoundLevelWaveform(
+            level: controller.soundLevel,
+            color: colorScheme.error,
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               controller.liveTranscript.isEmpty
-                  ? 'Listening (${isTargetLangInput ? controller.language.displayName : "English / Hinglish"})... Tap stop to send'
+                  ? 'Listening (${isTargetLangInput ? controller.language.displayName : "English / Hinglish"})...'
                   : controller.liveTranscript,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -238,6 +243,35 @@ class _VoiceChatInputState extends State<VoiceChatInput> {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _SoundLevelWaveform extends StatelessWidget {
+  final double level;
+  final Color color;
+
+  const _SoundLevelWaveform({required this.level, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    const multipliers = [0.45, 0.8, 1.0, 0.75, 0.5];
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: multipliers.map((m) {
+        final height = 6.0 + (18.0 * level * m);
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 90),
+          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+          width: 3.5,
+          height: height,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        );
+      }).toList(),
     );
   }
 }

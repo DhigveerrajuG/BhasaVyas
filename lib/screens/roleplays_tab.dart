@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../data/roleplay_scenarios.dart';
+import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
 import 'roleplay_chat_screen.dart';
 
-class RoleplaysTab extends StatelessWidget {
+class RoleplaysTab extends StatefulWidget {
   const RoleplaysTab({super.key});
+
+  @override
+  State<RoleplaysTab> createState() => _RoleplaysTabState();
+}
+
+class _RoleplaysTabState extends State<RoleplaysTab> {
+  String _selectedCategory = 'All';
+
+  static const _categories = ['All', 'Commute', 'Home', 'Food', 'Market', 'Work'];
 
   @override
   Widget build(BuildContext context) {
@@ -13,14 +23,60 @@ class RoleplaysTab extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
+    final filtered = _selectedCategory == 'All'
+        ? kKarnatakaRoleplays
+        : kKarnatakaRoleplays
+            .where((s) => s.category == _selectedCategory)
+            .toList();
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Everyday Roleplays',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Everyday Roleplays',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            PopupMenuButton<ProficiencyLevel>(
+              initialValue: controller.level,
+              onSelected: controller.setProficiencyLevel,
+              itemBuilder: (_) => ProficiencyLevel.values
+                  .map(
+                    (lvl) => PopupMenuItem(
+                      value: lvl,
+                      child: Text(lvl.label),
+                    ),
+                  )
+                  .toList(),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerHighest
+                      .withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      controller.level.label,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    const Icon(Icons.arrow_drop_down_rounded, size: 18),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 4),
         Text(
@@ -29,8 +85,25 @@ class RoleplaysTab extends StatelessWidget {
             color: colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 14),
-        ...kKarnatakaRoleplays.map((scenario) {
+        const SizedBox(height: 12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: _categories.map((cat) {
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: FilterChip(
+                  label: Text(cat),
+                  selected: _selectedCategory == cat,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (_) => setState(() => _selectedCategory = cat),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        ...filtered.map((scenario) {
           final hasHistory = controller.hasRoleplayHistory(scenario.id);
           return Card(
             margin: const EdgeInsets.only(bottom: 12),

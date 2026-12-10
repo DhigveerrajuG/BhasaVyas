@@ -20,6 +20,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _keyController;
   bool _obscureKey = true;
   bool _testingKey = false;
+  bool _editingKey = false;
   String? _keyStatusMessage;
   bool _keyStatusIsError = false;
   bool _checkingUpdate = false;
@@ -32,6 +33,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     final controller = context.read<TutorController>();
     _keyController = TextEditingController(text: controller.apiKey);
+    _editingKey = !controller.hasApiKey;
     _refreshMicStatus();
   }
 
@@ -71,6 +73,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (errorMessage == null) {
             _keyStatusMessage = 'Gemini API key saved and verified!';
             _keyStatusIsError = false;
+            _editingKey = false;
           } else {
             _keyStatusMessage = errorMessage;
             _keyStatusIsError = true;
@@ -166,49 +169,80 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Gemini API Configuration',
+            'Gemini API & Model',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            'BhasaVyas uses gemini-3.5-flash-lite. Paste your Gemini API key (starts with AQ... or AIza...). Stored locally on this device.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          const SizedBox(height: 8),
+          if (controller.hasApiKey && !_editingKey)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.check_circle_rounded,
+                  color: Colors.green.shade700),
+              title: const Text('Gemini API Key: Connected'),
+              subtitle: const Text('Stored locally on this device'),
+              trailing: TextButton(
+                onPressed: () => setState(() => _editingKey = true),
+                child: const Text('Change'),
+              ),
+            )
+          else ...[
+            Text(
+              'Paste your Gemini API key (starts with AQ... or AIza...). Stored locally on this device.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _keyController,
-            obscureText: _obscureKey,
-            decoration: InputDecoration(
-              labelText: 'Gemini API Key',
-              hintText: 'AQ...',
-              border: const OutlineInputBorder(),
-              suffixIcon: IconButton(
-                onPressed: () => setState(() => _obscureKey = !_obscureKey),
-                icon: Icon(
-                  _obscureKey ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+            const SizedBox(height: 12),
+            TextField(
+              controller: _keyController,
+              obscureText: _obscureKey,
+              decoration: InputDecoration(
+                labelText: 'Gemini API Key',
+                hintText: 'AQ...',
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  onPressed: () => setState(() => _obscureKey = !_obscureKey),
+                  icon: Icon(
+                    _obscureKey
+                        ? Icons.visibility_rounded
+                        : Icons.visibility_off_rounded,
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: _testingKey ? null : _saveAndTestKey,
-            icon: _testingKey
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _testingKey ? null : _saveAndTestKey,
+                    icon: _testingKey
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.save_rounded),
+                    label: Text(
+                      _testingKey ? 'Verifying...' : 'Save & Verify Key',
                     ),
-                  )
-                : const Icon(Icons.save_rounded),
-            label: Text(_testingKey ? 'Verifying...' : 'Save & Verify Key'),
-          ),
+                  ),
+                ),
+                if (controller.hasApiKey) ...[
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: () => setState(() => _editingKey = false),
+                    child: const Text('Cancel'),
+                  ),
+                ],
+              ],
+            ),
+          ],
           if (_keyStatusMessage != null) ...[
             const SizedBox(height: 10),
             Container(
@@ -229,6 +263,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ],
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String>(
+            initialValue: controller.selectedModel,
+            decoration: const InputDecoration(
+              labelText: 'Preferred Gemini Model',
+              border: OutlineInputBorder(),
+            ),
+            items: TutorController.availableModels
+                .map(
+                  (m) => DropdownMenuItem(
+                    value: m,
+                    child: Text(m),
+                  ),
+                )
+                .toList(),
+            onChanged: (model) {
+              if (model != null) controller.setSelectedModel(model);
+            },
+          ),
           const Divider(height: 36),
           Text(
             'Voice & Microphone',

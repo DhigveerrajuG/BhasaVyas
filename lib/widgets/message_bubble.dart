@@ -5,8 +5,9 @@ import '../state/tutor_controller.dart';
 
 class MessageBubble extends StatelessWidget {
   final ChatMessage message;
+  final VoidCallback? onRetry;
 
-  const MessageBubble({super.key, required this.message});
+  const MessageBubble({super.key, required this.message, this.onRetry});
 
   static final RegExp _indicRegex = RegExp(r'[\u0900-\u0D7F]');
 
@@ -108,15 +109,30 @@ class MessageBubble extends StatelessWidget {
               _PronunciationCard(feedback: message.pronunciationFeedback!),
               const SizedBox(height: 10),
             ],
-            if (message.isError)
+            if (message.isError) ...[
               SelectableText(
                 message.text,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onErrorContainer,
                   height: 1.45,
                 ),
-              )
-            else
+              ),
+              if (onRetry != null) ...[
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: colorScheme.onErrorContainer,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                  ),
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Retry'),
+                ),
+              ],
+            ] else
               _FormattedTutorBody(text: message.text),
             if (!message.isError && speakableText.isNotEmpty) ...[
               const SizedBox(height: 10),
@@ -221,10 +237,13 @@ class _ThreeLinePhraseCard extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final controller = context.watch<TutorController>();
     final saved = controller.isPhraseSaved(nativeScript);
+    final phraseId = 'phrase_card_${nativeScript.hashCode}';
+    final isPlaying =
+        controller.activeSpeakingId == phraseId && !controller.isSlowSpeaking;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
       decoration: BoxDecoration(
         color: colorScheme.surface.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(12),
@@ -265,6 +284,20 @@ class _ThreeLinePhraseCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: () => controller.speakMessage(
+              messageId: phraseId,
+              text: nativeScript,
+              slow: false,
+            ),
+            icon: Icon(
+              isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
+              size: 20,
+              color: isPlaying ? colorScheme.primary : colorScheme.onSurfaceVariant,
+            ),
+            tooltip: isPlaying ? 'Stop' : 'Play phrase',
           ),
           IconButton(
             visualDensity: VisualDensity.compact,

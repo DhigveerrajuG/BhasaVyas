@@ -72,7 +72,13 @@ class _ChatTabState extends State<ChatTab> {
               if (index == messages.length) {
                 return const _TypingIndicator();
               }
-              return MessageBubble(message: messages[index]);
+              final msg = messages[index];
+              return MessageBubble(
+                message: msg,
+                onRetry: msg.isError && index == messages.length - 1
+                    ? () => controller.retryLastMessage()
+                    : null,
+              );
             },
           ),
         ),
@@ -164,13 +170,21 @@ class _OnboardingEmptyState extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CircleAvatar(
-                  radius: 30,
-                  backgroundColor: colorScheme.primary,
-                  child: const Icon(
-                    Icons.record_voice_over_rounded,
-                    color: Colors.white,
-                    size: 30,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset(
+                    'assets/icon/app_icon.png',
+                    width: 68,
+                    height: 68,
+                    errorBuilder: (_, __, ___) => CircleAvatar(
+                      radius: 30,
+                      backgroundColor: colorScheme.primary,
+                      child: const Icon(
+                        Icons.record_voice_over_rounded,
+                        color: Colors.white,
+                        size: 30,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
