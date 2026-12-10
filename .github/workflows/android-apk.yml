@@ -45,6 +45,58 @@ jobs:
             sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' android/app/build.gradle
           fi
 
+      - name: Configure Android release signing (if secrets are set)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "No ANDROID_KEYSTORE_BASE64 secret set; using default Flutter signing."
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          cat <<EOF > android/key.properties
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          kts = Path("android/app/build.gradle.kts")
+          if kts.exists():
+              text = kts.read_text()
+              header = (
+                  "import java.util.Properties\n"
+                  "import java.io.FileInputStream\n\n"
+                  "val keystoreProperties = Properties()\n"
+                  "val keystorePropertiesFile = rootProject.file(\"key.properties\")\n"
+                  "if (keystorePropertiesFile.exists()) {\n"
+                  "    keystoreProperties.load(FileInputStream(keystorePropertiesFile))\n"
+                  "}\n\n"
+              )
+              if "keystoreProperties" not in text:
+                  text = header + text
+              old_release = 'signingConfig = signingConfigs.getByName("debug")'
+              new_signing = (
+                  'signingConfigs {\n'
+                  '        create("release") {\n'
+                  '            keyAlias = keystoreProperties.getProperty("keyAlias")\n'
+                  '            keyPassword = keystoreProperties.getProperty("keyPassword")\n'
+                  '            storeFile = file(keystoreProperties.getProperty("storeFile"))\n'
+                  '            storePassword = keystoreProperties.getProperty("storePassword")\n'
+                  '        }\n'
+                  '    }\n'
+                  '    buildTypes {'
+              )
+              if 'create("release")' not in text:
+                  text = text.replace("buildTypes {", new_signing, 1)
+              text = text.replace(old_release, 'signingConfig = signingConfigs.getByName("release")')
+              kts.write_text(text)
+          PY
+
       - name: Install dependencies
         run: flutter pub get
 

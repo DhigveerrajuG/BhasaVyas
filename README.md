@@ -1,7 +1,7 @@
 # BhasaVyas — Indian Languages AI Voice & Text Tutor
 
-[![Build Android APK](https://github.com/DhigveerrajuG/Bheeshmam/actions/workflows/android-apk.yml/badge.svg)](https://github.com/DhigveerrajuG/Bheeshmam/actions/workflows/android-apk.yml)
-[![Latest Release](https://img.shields.io/github/v/release/DhigveerrajuG/Bheeshmam?label=Android%20APK)](https://github.com/DhigveerrajuG/Bheeshmam/releases/tag/latest)
+[![Build Android APK](https://github.com/DhigveerrajuG/BhasaVyas/actions/workflows/android-apk.yml/badge.svg)](https://github.com/DhigveerrajuG/BhasaVyas/actions/workflows/android-apk.yml)
+[![Latest Release](https://img.shields.io/github/v/release/DhigveerrajuG/BhasaVyas?label=Android%20APK)](https://github.com/DhigveerrajuG/BhasaVyas/releases/tag/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **BhasaVyas** is a cross-platform Flutter mobile app powered by **Google Gemini (`gemini-2.5-flash`)** that acts exclusively as an interactive voice and text tutor for spoken **Kannada (`ಕನ್ನಡ`)**, **Hindi (`हिन्दी`)**, **Tamil (`தமிழ்`)**, **Malayalam (`മലയാളം`)**, and **Telugu (`తెలుగు`)**.
@@ -31,7 +31,7 @@
 
 ## Download & Install (Android)
 
-1. Download the latest **`app-release.apk`** from [GitHub Releases](https://github.com/DhigveerrajuG/Bheeshmam/releases/tag/latest).
+1. Download the latest **`app-release.apk`** from [GitHub Releases](https://github.com/DhigveerrajuG/BhasaVyas/releases/tag/latest).
 2. Install the APK on your Android device (allow *Install unknown apps* if prompted).
 3. Open **Bheeshma Tutor** → tap **Settings** (gear icon) → paste your **Gemini API key** → tap **Save & Verify Key**.
 4. Grant **Microphone** permission when prompted to use **Hold to Speak**.
@@ -43,8 +43,8 @@
 > Requires [Flutter SDK](https://docs.flutter.dev/get-started/install) (3.3+ Dart) and Android Studio / Xcode.
 
 ```bash
-git clone https://github.com/DhigveerrajuG/Bheeshmam.git
-cd Bheeshmam
+git clone https://github.com/DhigveerrajuG/BhasaVyas.git
+cd BhasaVyas
 flutter create . --org com.bheeshma --project-name bheeshma
 flutter pub get
 flutter test

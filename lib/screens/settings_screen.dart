@@ -95,7 +95,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     try {
       final uri = Uri.parse(
-        'https://api.github.com/repos/DhigveerrajuG/Bheeshmam/releases/tags/latest',
+        'https://api.github.com/repos/DhigveerrajuG/BhasaVyas/releases/tags/latest',
       );
       final resp = await http.get(
         uri,
