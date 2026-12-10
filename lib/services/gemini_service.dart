@@ -313,7 +313,8 @@ Evaluate their attempt and return JSON:
     return PronunciationFeedback.fromJson(parsed);
   }
 
-  Future<bool> testApiKey(String apiKey) async {
+  /// Returns `null` if the key is valid, or an error message if Gemini rejected it.
+  Future<String?> testApiKey(String apiKey) async {
     final uri = Uri.parse('$_baseUrl?key=${apiKey.trim()}');
     final response = await http.post(
       uri,
@@ -329,7 +330,8 @@ Evaluate their attempt and return JSON:
         ],
       }),
     );
-    return response.statusCode == 200;
+    if (response.statusCode == 200) return null;
+    return _extractErrorMessage(response);
   }
 
   String _extractCandidateText(Map<String, dynamic> decoded) {
