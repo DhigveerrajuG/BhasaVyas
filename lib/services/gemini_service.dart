@@ -15,9 +15,23 @@ class GeminiResponse {
 }
 
 class GeminiService {
-  static const String _model = 'gemini-2.5-flash';
+  static const String _model = 'gemini-3.5-flash-lite';
   static const String _baseUrl =
       'https://generativelanguage.googleapis.com/v1beta/models/$_model:generateContent';
+
+  Future<http.Response> _postGenerateContent({
+    required String apiKey,
+    required Map<String, dynamic> body,
+  }) {
+    return http.post(
+      Uri.parse(_baseUrl),
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey.trim(),
+      },
+      body: jsonEncode(body),
+    );
+  }
 
   String _buildSystemInstruction({
     required TutorLanguage language,
@@ -73,17 +87,24 @@ STRICT RULES (NEVER BREAK THESE):
     );
 
     final contents = <Map<String, dynamic>>[];
-    // Include recent conversation turns for context (up to last 12 messages)
+    // Include recent conversation turns (up to last 12 messages) without
+    // assistant/model prefilling: always start on a user turn and alternate.
     final recentHistory =
         history.length > 12 ? history.sublist(history.length - 12) : history;
     for (final msg in recentHistory) {
-      if (msg.isError) continue;
+      if (msg.isError || msg.text.trim().isEmpty) continue;
+      final role = msg.isUser ? 'user' : 'model';
+      if (contents.isEmpty && role != 'user') continue;
+      if (contents.isNotEmpty && contents.last['role'] == role) continue;
       contents.add({
-        'role': msg.isUser ? 'user' : 'model',
+        'role': role,
         'parts': [
           {'text': msg.text}
         ],
       });
+    }
+    if (contents.isNotEmpty && contents.last['role'] == 'user') {
+      contents.removeLast();
     }
 
     final promptText = isVoiceMessage
@@ -122,17 +143,11 @@ Respond in JSON with this exact schema:
       },
       'contents': contents,
       'generationConfig': {
-        'temperature': 0.7,
         'responseMimeType': 'application/json',
       },
     };
 
-    final uri = Uri.parse('$_baseUrl?key=${apiKey.trim()}');
-    final response = await http.post(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(body),
-    );
+    final response = await _postGenerateContent(apiKey: apiKey, body: body);
 
     if (response.statusCode != 200) {
       throw Exception(_extractErrorMessage(response));
@@ -219,17 +234,11 @@ Requirements:
         }
       ],
       'generationConfig': {
-        'temperature': 0.8,
         'responseMimeType': 'application/json',
       },
     };
 
-    final uri = Uri.parse('$_baseUrl?key=${apiKey.trim()}');
-    final response = await http.post(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(body),
-    );
+    final response = await _postGenerateContent(apiKey: apiKey, body: body);
 
     if (response.statusCode != 200) {
       throw Exception(_extractErrorMessage(response));
@@ -285,17 +294,11 @@ Evaluate their attempt and return JSON:
         }
       ],
       'generationConfig': {
-        'temperature': 0.4,
         'responseMimeType': 'application/json',
       },
     };
 
-    final uri = Uri.parse('$_baseUrl?key=${apiKey.trim()}');
-    final response = await http.post(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(body),
-    );
+    final response = await _postGenerateContent(apiKey: apiKey, body: body);
 
     if (response.statusCode != 200) {
       throw Exception(_extractErrorMessage(response));
@@ -315,11 +318,9 @@ Evaluate their attempt and return JSON:
 
   /// Returns `null` if the key is valid, or an error message if Gemini rejected it.
   Future<String?> testApiKey(String apiKey) async {
-    final uri = Uri.parse('$_baseUrl?key=${apiKey.trim()}');
-    final response = await http.post(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
+    final response = await _postGenerateContent(
+      apiKey: apiKey,
+      body: {
         'contents': [
           {
             'role': 'user',
@@ -328,7 +329,7 @@ Evaluate their attempt and return JSON:
             ]
           }
         ],
-      }),
+      },
     );
     if (response.statusCode == 200) return null;
     return _extractErrorMessage(response);
