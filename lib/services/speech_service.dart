@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -9,8 +10,10 @@ class SpeechService {
 
   bool _sttInitialized = false;
   bool _ttsInitialized = false;
+  List<LocaleName>? _availableLocales;
   ValueChanged<String>? _statusHandler;
   VoidCallback? _errorHandler;
+  Timer? _doneDelayTimer;
 
   Future<PermissionStatus> checkMicrophonePermission() async {
     return Permission.microphone.status;
@@ -36,6 +39,9 @@ class SpeechService {
           _statusHandler?.call(status);
         },
       );
+      if (_sttInitialized) {
+        _availableLocales = await _stt.locales();
+      }
       return _sttInitialized;
     } catch (e) {
       debugPrint('STT init failed: $e');
@@ -43,55 +49,99 @@ class SpeechService {
     }
   }
 
+  String _resolveLocale(String requested) {
+    final locales = _availableLocales;
+    if (locales == null || locales.isEmpty) return requested;
+
+    final normalizedRequested = requested.replaceAll('_', '-').toLowerCase();
+    for (final loc in locales) {
+      if (loc.localeId.replaceAll('_', '-').toLowerCase() ==
+          normalizedRequested) {
+        return loc.localeId;
+      }
+    }
+    // Fallback to Indian English or English if the specific Indic pack is missing
+    for (final fallback in ['en-IN', 'en_IN', 'en-US', 'en_US']) {
+      for (final loc in locales) {
+        if (loc.localeId.toLowerCase() == fallback.toLowerCase()) {
+          return loc.localeId;
+        }
+      }
+    }
+    return requested;
+  }
+
   Future<void> startListening({
     required String localeId,
     required ValueChanged<String> onResult,
-    VoidCallback? onAutoDone,
+    ValueChanged<String>? onAutoDone,
   }) async {
     final ready = await initStt();
     if (!ready) {
       throw Exception('Speech recognition is not available on this device.');
     }
     await _tts.stop();
+    _doneDelayTimer?.cancel();
     if (_stt.isListening) {
       await _stt.stop();
     }
 
+    var lastWords = '';
+    var hasStartedListening = false;
     var completed = false;
-    void notifyDoneOnce() {
+
+    void scheduleFinish() {
       if (completed) return;
-      completed = true;
-      _statusHandler = null;
-      _errorHandler = null;
-      onAutoDone?.call();
+      _doneDelayTimer?.cancel();
+      // Give Android's SpeechRecognizer 300ms to deliver the final onResult
+      // before finalizing and sending the transcript.
+      _doneDelayTimer = Timer(const Duration(milliseconds: 300), () {
+        if (completed) return;
+        completed = true;
+        _statusHandler = null;
+        _errorHandler = null;
+        onAutoDone?.call(lastWords.trim());
+      });
     }
 
     _statusHandler = (status) {
-      if (status == 'done' || status == 'notListening') {
-        notifyDoneOnce();
+      if (status == 'listening') {
+        hasStartedListening = true;
+      } else if (status == 'done' ||
+          (status == 'notListening' && hasStartedListening)) {
+        scheduleFinish();
       }
     };
-    _errorHandler = notifyDoneOnce;
+    _errorHandler = () {
+      if (hasStartedListening || lastWords.isNotEmpty) {
+        scheduleFinish();
+      }
+    };
 
+    final effectiveLocale = _resolveLocale(localeId);
     await _stt.listen(
-      localeId: localeId,
+      localeId: effectiveLocale,
       listenFor: const Duration(seconds: 30),
-      pauseFor: const Duration(seconds: 2),
+      pauseFor: const Duration(seconds: 3),
       listenOptions: SpeechListenOptions(
-        listenMode: ListenMode.confirmation,
+        listenMode: ListenMode.dictation,
         partialResults: true,
-        cancelOnError: true,
+        cancelOnError: false,
       ),
       onResult: (result) {
-        onResult(result.recognizedWords);
+        if (result.recognizedWords.isNotEmpty) {
+          lastWords = result.recognizedWords;
+          onResult(lastWords);
+        }
         if (result.finalResult) {
-          notifyDoneOnce();
+          scheduleFinish();
         }
       },
     );
   }
 
   Future<void> stopListening() async {
+    _doneDelayTimer?.cancel();
     _statusHandler = null;
     _errorHandler = null;
     if (_stt.isListening) {
@@ -100,6 +150,7 @@ class SpeechService {
   }
 
   Future<void> cancelListening() async {
+    _doneDelayTimer?.cancel();
     _statusHandler = null;
     _errorHandler = null;
     await _stt.cancel();
@@ -139,6 +190,7 @@ class SpeechService {
   }
 
   void dispose() {
+    _doneDelayTimer?.cancel();
     _stt.cancel();
     _tts.stop();
   }

@@ -74,7 +74,7 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
     LessonItem target,
   ) async {
     if (!controller.isListening) {
-      final started = await controller.startHoldToSpeak(
+      final started = await controller.startListening(
         onAutoComplete: (spoken) => _submitQuizAttempt(controller, target, spoken),
       );
       if (!started && mounted) {
@@ -86,7 +86,7 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
         );
       }
     } else {
-      final spoken = await controller.stopHoldToSpeak();
+      final spoken = await controller.stopListening();
       await _submitQuizAttempt(controller, target, spoken);
     }
   }
