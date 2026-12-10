@@ -2,9 +2,11 @@
 
 All notable updates to **BhasaVyas** from initial release to the latest build.
 
-## [1.0.x] — Mic Auto-Stop, Translation Chat & Versioned Releases
-- Auto-stop microphone capture 2 seconds after finishing a sentence (`pauseFor` + `onFinalResult` / `onStatus`) and immediately send the spoken phrase.
-- Expanded Free Chat to support general translation requests across Kannada, Hindi, Tamil, Malayalam, Telugu, and English.
+## [1.0.x] — Mic Capture Fix, Free Chat Refresh & Cleanup
+- Fixed Android speech capture (`ListenMode.dictation`, 300ms final-result grace window, and automatic fallback to `en-IN` if a device lacks an Indic speech pack) so spoken sentences are captured reliably without false "No speech detected" errors.
+- Added a **New Chat / Refresh** button directly in the Free Chat header bar.
+- Cleaned up legacy `HoldToSpeak` naming and unused handlers across `SpeechService` and `TutorController`.
+- Auto-stop microphone capture after finishing a sentence and expanded Free Chat to support general translation requests across Kannada, Hindi, Tamil, Malayalam, Telugu, and English.
 - Removed deprecated `gemini-2.5` fallback models; uses `gemini-3.5-flash-lite` with `gemini-3.8-flash` fallback.
 - Automatic semantic build versioning (`v1.0.<build_number>`) in GitHub Releases and in-app **Settings → App Updates**.
 - Permanent Android release keystore signing via GitHub Secrets so updates install in place and preserve all user progress.

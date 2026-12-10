@@ -49,7 +49,7 @@ class _VoiceChatInputState extends State<VoiceChatInput> {
     if (controller.isSending) return;
 
     if (!controller.isListening) {
-      final started = await controller.startHoldToSpeak(
+      final started = await controller.startListening(
         onAutoComplete: (spoken) async {
           if (!mounted) return;
           if (spoken.isNotEmpty) {
@@ -80,7 +80,7 @@ class _VoiceChatInputState extends State<VoiceChatInput> {
         );
       }
     } else {
-      final spoken = await controller.stopHoldToSpeak();
+      final spoken = await controller.stopListening();
       if (spoken.isNotEmpty) {
         await controller.sendChatMessage(
           text: spoken,
