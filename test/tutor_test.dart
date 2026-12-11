@@ -67,6 +67,7 @@ void main() {
     );
 
     expect(find.text('Welcome to BhasaVyas'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Continue'), 200);
     expect(find.text('Continue'), findsOneWidget);
   });
 }
