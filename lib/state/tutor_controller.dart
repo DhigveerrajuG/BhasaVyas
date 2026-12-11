@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../data/local_storage.dart';
 import '../models/tutor_types.dart';
 import '../services/gemini_service.dart';
+import '../services/notification_service.dart';
 import '../services/speech_service.dart';
 
 enum SpeechInputMode {
@@ -18,14 +19,17 @@ class TutorController extends ChangeNotifier {
   final LocalStorage _storage;
   final GeminiService _gemini;
   final SpeechService speech;
+  final NotificationService _notifications;
 
   TutorController({
     LocalStorage? storage,
     GeminiService? gemini,
     SpeechService? speechService,
+    NotificationService? notificationService,
   })  : _storage = storage ?? LocalStorage(),
         _gemini = gemini ?? GeminiService(),
-        speech = speechService ?? SpeechService();
+        speech = speechService ?? SpeechService(),
+        _notifications = notificationService ?? NotificationService();
 
   TutorLanguage _language = TutorLanguage.kannada;
   ProficiencyLevel _level = ProficiencyLevel.beginner;
@@ -44,6 +48,12 @@ class TutorController extends ChangeNotifier {
   String? _lastPracticeDate;
   bool _isTodayLessonCompleted = false;
   int? _todayBestQuizScore;
+  bool _hasCompletedOnboarding = false;
+  final List<String> _practiceDates = [];
+  final List<int> _pronunciationScores = [];
+  bool _reminderEnabled = false;
+  int _reminderHour = 8;
+  int _reminderMinute = 30;
   bool _isLoadingLesson = false;
   String? _lessonError;
 
@@ -67,6 +77,29 @@ class TutorController extends ChangeNotifier {
   int get streakCount => _streakCount;
   bool get isTodayLessonCompleted => _isTodayLessonCompleted;
   int? get todayBestQuizScore => _todayBestQuizScore;
+  bool get hasCompletedOnboarding => _hasCompletedOnboarding;
+  bool get reminderEnabled => _reminderEnabled;
+  int get reminderHour => _reminderHour;
+  int get reminderMinute => _reminderMinute;
+  int get activeRoleplaysCount => _savedRoleplayIds.length;
+
+  double? get averagePronunciationScore {
+    if (_pronunciationScores.isEmpty) return null;
+    final sum = _pronunciationScores.reduce((a, b) => a + b);
+    return sum / _pronunciationScores.length;
+  }
+
+  /// Returns 7 booleans representing the last 7 days (oldest to today).
+  List<bool> get last7DaysActivity {
+    final now = DateTime.now();
+    return List.generate(7, (i) {
+      final d = now.subtract(Duration(days: 6 - i));
+      final key =
+          '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      return _practiceDates.contains(key);
+    });
+  }
+
   DailyLesson? get dailyLesson => _dailyLesson;
   bool get isLoadingLesson => _isLoadingLesson;
   String? get lessonError => _lessonError;
@@ -105,10 +138,56 @@ class TutorController extends ChangeNotifier {
     final (streak, lastDate) = await _storage.getStreak();
     _streakCount = streak;
     _lastPracticeDate = lastDate;
+    _hasCompletedOnboarding = await _storage.getOnboardingCompleted() ||
+        _apiKey.trim().isNotEmpty;
+    _practiceDates.addAll(await _storage.getPracticeDates());
+    _pronunciationScores.addAll(await _storage.getPronunciationScores());
+    _reminderEnabled = await _storage.getReminderEnabled();
+    final (rHour, rMin) = await _storage.getReminderTime();
+    _reminderHour = rHour;
+    _reminderMinute = rMin;
 
     _seedWelcomeMessage();
     await _loadCachedDailyLesson();
     notifyListeners();
+  }
+
+  Future<void> completeOnboarding() async {
+    _hasCompletedOnboarding = true;
+    notifyListeners();
+    await _storage.setOnboardingCompleted(true);
+  }
+
+  Future<bool> setReminderEnabled(bool enabled) async {
+    if (enabled) {
+      final granted = await _notifications.requestPermission();
+      if (!granted) return false;
+      await _notifications.scheduleDailyReminder(
+        hour: _reminderHour,
+        minute: _reminderMinute,
+        languageName: _language.displayName,
+      );
+    } else {
+      await _notifications.cancelDailyReminder();
+    }
+    _reminderEnabled = enabled;
+    notifyListeners();
+    await _storage.setReminderEnabled(enabled);
+    return true;
+  }
+
+  Future<void> setReminderTime(int hour, int minute) async {
+    _reminderHour = hour;
+    _reminderMinute = minute;
+    notifyListeners();
+    await _storage.setReminderTime(hour, minute);
+    if (_reminderEnabled) {
+      await _notifications.scheduleDailyReminder(
+        hour: hour,
+        minute: minute,
+        languageName: _language.displayName,
+      );
+    }
   }
 
   void _seedWelcomeMessage() {
@@ -235,8 +314,12 @@ What is your name?''',
 
     _streakCount = (_lastPracticeDate == yesterdayKey) ? _streakCount + 1 : 1;
     _lastPracticeDate = today;
+    if (!_practiceDates.contains(today)) {
+      _practiceDates.add(today);
+    }
     notifyListeners();
     await _storage.saveStreak(_streakCount, today);
+    await _storage.addPracticeDate(today);
   }
 
   bool isPhraseSaved(String nativeScript) {
@@ -409,6 +492,11 @@ $openMeaning''',
       } else {
         _savedRoleplayIds.add(rpKey);
         await _storage.saveRoleplayHistory(rpKey, targetList);
+      }
+      if (response.pronunciationFeedback != null) {
+        final s = response.pronunciationFeedback!.score;
+        _pronunciationScores.add(s);
+        await _storage.addPronunciationScore(s);
       }
       await recordPracticeToday();
 
@@ -613,17 +701,19 @@ $openMeaning''',
       preferredModel: _selectedModel,
     );
     await recordPracticeToday();
-    final best = (_todayBestQuizScore == null ||
+    _pronunciationScores.add(feedback.score);
+    await _storage.addPronunciationScore(feedback.score);
+    final prefsScore = (_todayBestQuizScore == null ||
             feedback.score > _todayBestQuizScore!)
         ? feedback.score
         : _todayBestQuizScore!;
     _isTodayLessonCompleted = true;
-    _todayBestQuizScore = best;
+    _todayBestQuizScore = prefsScore;
     await _storage.saveDailyLessonScore(
       dateKey: _todayKey(),
       language: _language,
       level: _level,
-      score: best,
+      score: prefsScore,
     );
     notifyListeners();
     return feedback;

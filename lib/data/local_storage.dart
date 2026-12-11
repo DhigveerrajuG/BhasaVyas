@@ -15,6 +15,12 @@ class LocalStorage {
   static const _kSavedPhrases = 'saved_phrases';
   static const _kStreakCount = 'daily_streak_count';
   static const _kLastPracticeDate = 'last_practice_date';
+  static const _kOnboardingCompleted = 'onboarding_completed';
+  static const _kPracticeDates = 'practice_dates_list';
+  static const _kPronunciationScores = 'pronunciation_scores_list';
+  static const _kReminderEnabled = 'daily_reminder_enabled';
+  static const _kReminderHour = 'daily_reminder_hour';
+  static const _kReminderMinute = 'daily_reminder_minute';
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
@@ -136,6 +142,63 @@ class LocalStorage {
     final prefs = await _prefs;
     await prefs.setInt(_kStreakCount, count);
     await prefs.setString(_kLastPracticeDate, dateKey);
+  }
+
+  Future<bool> getOnboardingCompleted() async =>
+      (await _prefs).getBool(_kOnboardingCompleted) ?? false;
+
+  Future<void> setOnboardingCompleted(bool value) async =>
+      (await _prefs).setBool(_kOnboardingCompleted, value);
+
+  Future<List<String>> getPracticeDates() async =>
+      (await _prefs).getStringList(_kPracticeDates) ?? [];
+
+  Future<void> addPracticeDate(String dateKey) async {
+    final prefs = await _prefs;
+    final list = List<String>.from(prefs.getStringList(_kPracticeDates) ?? []);
+    if (!list.contains(dateKey)) {
+      list.add(dateKey);
+      if (list.length > 30) {
+        list.removeRange(0, list.length - 30);
+      }
+      await prefs.setStringList(_kPracticeDates, list);
+    }
+  }
+
+  Future<List<int>> getPronunciationScores() async {
+    final raw = (await _prefs).getStringList(_kPronunciationScores) ?? [];
+    return raw.map((e) => int.tryParse(e) ?? 0).where((e) => e > 0).toList();
+  }
+
+  Future<void> addPronunciationScore(int score) async {
+    final prefs = await _prefs;
+    final list =
+        List<String>.from(prefs.getStringList(_kPronunciationScores) ?? []);
+    list.add(score.toString());
+    if (list.length > 20) {
+      list.removeRange(0, list.length - 20);
+    }
+    await prefs.setStringList(_kPronunciationScores, list);
+  }
+
+  Future<bool> getReminderEnabled() async =>
+      (await _prefs).getBool(_kReminderEnabled) ?? false;
+
+  Future<void> setReminderEnabled(bool value) async =>
+      (await _prefs).setBool(_kReminderEnabled, value);
+
+  Future<(int, int)> getReminderTime() async {
+    final prefs = await _prefs;
+    return (
+      prefs.getInt(_kReminderHour) ?? 8,
+      prefs.getInt(_kReminderMinute) ?? 30,
+    );
+  }
+
+  Future<void> setReminderTime(int hour, int minute) async {
+    final prefs = await _prefs;
+    await prefs.setInt(_kReminderHour, hour);
+    await prefs.setInt(_kReminderMinute, minute);
   }
 
   Future<DailyLesson?> getCachedDailyLesson({

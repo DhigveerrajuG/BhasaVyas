@@ -5,6 +5,7 @@ import 'package:bheeshma/data/offline_phrases.dart';
 import 'package:bheeshma/data/roleplay_scenarios.dart';
 import 'package:bheeshma/models/tutor_types.dart';
 import 'package:bheeshma/screens/home_screen.dart';
+import 'package:bheeshma/screens/onboarding_screen.dart';
 import 'package:bheeshma/state/tutor_controller.dart';
 
 void main() {
@@ -39,7 +40,7 @@ void main() {
     );
   });
 
-  testWidgets('HomeScreen renders BhasaVyas header, language pill, and 3 tabs', (tester) async {
+  testWidgets('HomeScreen renders BhasaVyas header, language pill, and 4 tabs', (tester) async {
     final controller = TutorController();
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
@@ -50,8 +51,22 @@ void main() {
 
     expect(find.text('BhasaVyas'), findsOneWidget);
     expect(find.text('ಕನ್ನಡ • Kannada'), findsOneWidget);
-    expect(find.text('Free Chat'), findsOneWidget);
-    expect(find.text('Daily Lesson'), findsOneWidget);
-    expect(find.text('Roleplays'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Tutor'), findsOneWidget);
+    expect(find.text('Practice'), findsOneWidget);
+    expect(find.text('Phrasebook'), findsOneWidget);
+  });
+
+  testWidgets('OnboardingScreen renders welcome and Continue button', (tester) async {
+    final controller = TutorController();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: controller,
+        child: const MaterialApp(home: OnboardingScreen()),
+      ),
+    );
+
+    expect(find.text('Welcome to BhasaVyas'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
   });
 }

@@ -2,6 +2,12 @@
 
 All notable updates to **BhasaVyas** from initial release to the latest build.
 
+## [3.0.0] — Warm Modern Studio Redesign, 4-Tab Hub, Flashcards & Reminders
+- **Warm Modern Studio Design System:** Deep Navy (`#1E3A5F`) + Warm Saffron (`#E6A82E`) + Warm Paper (`#FAF9F6`) light theme and `#121417` dark theme.
+- **4-Tab Navigation:** **Today** (streak, 7-day activity dots, Recommended Next card, progress stats), **Tutor** (Free Chat & Translation), **Practice** (Daily Lesson + Roleplays), and **Phrasebook** (Flashcard Review + Saved + Offline Essentials).
+- **2-Step Onboarding with Skip:** Choose language & level, then connect Gemini API key or skip to explore Offline Essentials immediately.
+- **Daily Learning Reminders:** Opt-in local notifications (`flutter_local_notifications`) with customizable reminder time in Settings.
+
 ## [2.0.0] — Ground-Up Architecture Rewrite & Adaptive Roleplays
 - Extracted `LocalStorage` repository ([local_storage.dart](lib/data/local_storage.dart)) from `TutorController` for clean separation of persistence and UI state.
 - Adapted all 7 Roleplay scenarios dynamically per selected language (Bengaluru/Kannada, Chennai/Tamil, Kochi/Malayalam, Hyderabad/Telugu, Delhi/Mumbai/Hindi).

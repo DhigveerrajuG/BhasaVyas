@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'screens/home_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'state/tutor_controller.dart';
 
 void main() async {
@@ -20,8 +21,10 @@ void main() async {
 class BhasaVyasApp extends StatelessWidget {
   const BhasaVyasApp({super.key});
 
-  static const _primarySeed = Color(0xFF3B38A0);
-  static const _secondaryAccent = Color(0xFFE06D3B);
+  static const _primaryNavy = Color(0xFF1E3A5F);
+  static const _secondarySaffron = Color(0xFFE6A82E);
+  static const _lightSurface = Color(0xFFFAF9F6);
+  static const _darkSurface = Color(0xFF121417);
 
   TextTheme _buildIndicTextTheme(TextTheme base) {
     final fallbacks = <String>[
@@ -45,13 +48,15 @@ class BhasaVyasApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lightScheme = ColorScheme.fromSeed(
-      seedColor: _primarySeed,
-      secondary: _secondaryAccent,
+      seedColor: _primaryNavy,
+      secondary: _secondarySaffron,
+      surface: _lightSurface,
       brightness: Brightness.light,
     );
     final darkScheme = ColorScheme.fromSeed(
-      seedColor: _primarySeed,
-      secondary: _secondaryAccent,
+      seedColor: _primaryNavy,
+      secondary: _secondarySaffron,
+      surface: _darkSurface,
       brightness: Brightness.dark,
     );
 
@@ -61,15 +66,26 @@ class BhasaVyasApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: lightScheme,
+        scaffoldBackgroundColor: _lightSurface,
         textTheme: _buildIndicTextTheme(ThemeData.light().textTheme),
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
         colorScheme: darkScheme,
+        scaffoldBackgroundColor: _darkSurface,
         textTheme: _buildIndicTextTheme(ThemeData.dark().textTheme),
       ),
       themeMode: ThemeMode.system,
-      home: const HomeScreen(),
+      home: Consumer<TutorController>(
+        builder: (context, controller, _) {
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            child: controller.hasCompletedOnboarding
+                ? const HomeScreen()
+                : const OnboardingScreen(),
+          );
+        },
+      ),
     );
   }
 }
