@@ -327,6 +327,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Text(_micStatus?.isGranted == true ? 'Refresh' : 'Allow'),
             ),
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.notifications_active_outlined),
+            title: const Text('Daily Learning Reminder'),
+            subtitle: const Text('Gentle 5-minute practice nudge'),
+            value: controller.reminderEnabled,
+            onChanged: (val) async {
+              final messenger = ScaffoldMessenger.of(context);
+              final ok = await controller.setReminderEnabled(val);
+              if (!ok && mounted) {
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Notification permission is needed for daily reminders.',
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+          if (controller.reminderEnabled)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.schedule_rounded),
+              title: const Text('Reminder Time'),
+              subtitle: Text(
+                TimeOfDay(
+                  hour: controller.reminderHour,
+                  minute: controller.reminderMinute,
+                ).format(context),
+              ),
+              trailing: TextButton(
+                onPressed: () async {
+                  final picked = await showTimePicker(
+                    context: context,
+                    initialTime: TimeOfDay(
+                      hour: controller.reminderHour,
+                      minute: controller.reminderMinute,
+                    ),
+                  );
+                  if (picked != null) {
+                    await controller.setReminderTime(
+                      picked.hour,
+                      picked.minute,
+                    );
+                  }
+                },
+                child: const Text('Change'),
+              ),
+            ),
           const Divider(height: 36),
           Text(
             'Conversation',

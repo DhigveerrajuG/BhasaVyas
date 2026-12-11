@@ -3,10 +3,10 @@ import 'package:provider/provider.dart';
 import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
 import 'chat_tab.dart';
-import 'daily_lesson_tab.dart';
-import 'roleplays_tab.dart';
+import 'practice_tab.dart';
 import 'saved_phrases_screen.dart';
 import 'settings_screen.dart';
+import 'today_tab.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,11 +18,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
-  static const _tabs = <Widget>[
-    ChatTab(),
-    DailyLessonTab(),
-    RoleplaysTab(),
-  ];
+  void _navigateToTab(int idx) {
+    setState(() => _selectedIndex = idx);
+  }
 
   void _showLanguagePicker(BuildContext context, TutorController controller) {
     showModalBottomSheet<void>(
@@ -102,7 +100,8 @@ class _HomeScreenState extends State<HomeScreen> {
               borderRadius: BorderRadius.circular(20),
               onTap: () => _showLanguagePicker(context, controller),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: colorScheme.primaryContainer.withValues(alpha: 0.75),
                   borderRadius: BorderRadius.circular(20),
@@ -133,19 +132,6 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             onPressed: () {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SavedPhrasesScreen()),
-              );
-            },
-            icon: Badge(
-              isLabelVisible: controller.savedPhrases.isNotEmpty,
-              label: Text('${controller.savedPhrases.length}'),
-              child: const Icon(Icons.bookmarks_outlined),
-            ),
-            tooltip: 'Saved Phrases',
-          ),
-          IconButton(
-            onPressed: () {
-              Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SettingsScreen()),
               );
             },
@@ -156,26 +142,36 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: IndexedStack(
         index: _selectedIndex,
-        children: _tabs,
+        children: [
+          TodayTab(onNavigateTab: _navigateToTab),
+          const ChatTab(),
+          const PracticeTab(),
+          const SavedPhrasesScreen(embedded: true),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
-        onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
+        onDestinationSelected: _navigateToTab,
         destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.wb_sunny_outlined),
+            selectedIcon: Icon(Icons.wb_sunny_rounded),
+            label: 'Today',
+          ),
           NavigationDestination(
             icon: Icon(Icons.chat_bubble_outline_rounded),
             selectedIcon: Icon(Icons.chat_bubble_rounded),
-            label: 'Free Chat',
+            label: 'Tutor',
           ),
           NavigationDestination(
             icon: Icon(Icons.auto_stories_outlined),
             selectedIcon: Icon(Icons.auto_stories_rounded),
-            label: 'Daily Lesson',
+            label: 'Practice',
           ),
           NavigationDestination(
-            icon: Icon(Icons.theater_comedy_outlined),
-            selectedIcon: Icon(Icons.theater_comedy_rounded),
-            label: 'Roleplays',
+            icon: Icon(Icons.bookmarks_outlined),
+            selectedIcon: Icon(Icons.bookmarks_rounded),
+            label: 'Phrasebook',
           ),
         ],
       ),
