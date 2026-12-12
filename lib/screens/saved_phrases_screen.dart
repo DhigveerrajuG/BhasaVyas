@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../core/motion.dart';
 import '../data/offline_phrases.dart';
 import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
+import '../widgets/state_view.dart';
 
 class SavedPhrasesScreen extends StatelessWidget {
   final bool embedded;
@@ -81,7 +83,16 @@ class _FlashcardReviewTabState extends State<_FlashcardReviewTab> {
   int _index = 0;
   bool _revealed = false;
 
-  void _nextCard(int total) {
+  void _handleReview(
+    TutorController controller,
+    SavedPhrase? savedPhrase,
+    bool remembered,
+    int total,
+  ) {
+    HapticFeedback.lightImpact();
+    if (savedPhrase != null) {
+      controller.reviewSavedPhrase(id: savedPhrase.id, remembered: remembered);
+    }
     setState(() {
       _revealed = false;
       _index = (_index + 1) % total;
@@ -94,8 +105,12 @@ class _FlashcardReviewTabState extends State<_FlashcardReviewTab> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    final cards = widget.saved.isNotEmpty
-        ? widget.saved
+    final dueSaved = controller.dueReviewPhrases;
+    final activeSaved = dueSaved.isNotEmpty ? dueSaved : widget.saved;
+    final usingSaved = activeSaved.isNotEmpty;
+
+    final cards = usingSaved
+        ? activeSaved
             .map(
               (s) => LessonItem(
                 nativeScript: s.nativeScript,
@@ -112,6 +127,7 @@ class _FlashcardReviewTabState extends State<_FlashcardReviewTab> {
 
     final safeIndex = _index % cards.length;
     final card = cards[safeIndex];
+    final currentSaved = usingSaved ? activeSaved[safeIndex] : null;
     final cardId = 'flashcard_${safeIndex}_${card.nativeScript.hashCode}';
 
     return Padding(
@@ -122,9 +138,11 @@ class _FlashcardReviewTabState extends State<_FlashcardReviewTab> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                widget.saved.isNotEmpty
-                    ? 'Saved Flashcards'
-                    : 'Offline Starter Flashcards',
+                dueSaved.isNotEmpty
+                    ? 'Due Today (${dueSaved.length})'
+                    : (usingSaved
+                        ? 'All Caught Up • Reviewing Saved'
+                        : 'Offline Starter Flashcards'),
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: colorScheme.primary,
                   fontWeight: FontWeight.w700,
@@ -140,80 +158,117 @@ class _FlashcardReviewTabState extends State<_FlashcardReviewTab> {
           ),
           const SizedBox(height: 16),
           Expanded(
-            child: GestureDetector(
-              onTap: () => setState(() => _revealed = !_revealed),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                child: Card(
-                  key: ValueKey('${safeIndex}_$_revealed'),
-                  elevation: 1,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          card.nativeScript,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            height: 1.45,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        if (_revealed) ...[
+            child: Dismissible(
+              key: ValueKey('swipe_${safeIndex}_${card.nativeScript.hashCode}'),
+              direction: DismissDirection.horizontal,
+              background: Container(
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.only(left: 24),
+                decoration: BoxDecoration(
+                  color: Colors.green.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(Icons.check_circle_rounded,
+                    color: Colors.green, size: 32),
+              ),
+              secondaryBackground: Container(
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: 24),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(Icons.replay_rounded,
+                    color: Colors.orange, size: 32),
+              ),
+              onDismissed: (dir) => _handleReview(
+                controller,
+                currentSaved,
+                dir == DismissDirection.startToEnd,
+                cards.length,
+              ),
+              child: Semantics(
+                button: true,
+                label: _revealed
+                    ? '${card.nativeScript}, ${card.meaning}. Swipe right if remembered, left to practice again.'
+                    : '${card.nativeScript}. Double tap to reveal meaning and audio.',
+                child: GestureDetector(
+                  onTap: () => setState(() => _revealed = !_revealed),
+                child: AnimatedSwitcher(
+                  duration: MotionSpec.duration(context),
+                  child: Card(
+                    key: ValueKey('${safeIndex}_$_revealed'),
+                    elevation: 1,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
                           Text(
-                            card.transliteration,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: colorScheme.primary,
-                              fontWeight: FontWeight.w600,
+                            card.nativeScript,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              height: 1.45,
                             ),
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            card.meaning,
-                            style: theme.textTheme.bodyLarge,
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 18),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              OutlinedButton.icon(
-                                onPressed: () => controller.speakMessage(
-                                  messageId: cardId,
-                                  text: card.nativeScript,
-                                  slow: false,
-                                ),
-                                icon: const Icon(Icons.volume_up_rounded,
-                                    size: 18),
-                                label: const Text('Listen'),
+                          const SizedBox(height: 16),
+                          if (_revealed) ...[
+                            Text(
+                              card.transliteration,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w600,
                               ),
-                              OutlinedButton.icon(
-                                onPressed: () => controller.speakMessage(
-                                  messageId: cardId,
-                                  text: card.nativeScript,
-                                  slow: true,
-                                ),
-                                icon: const Icon(
-                                    Icons.slow_motion_video_rounded,
-                                    size: 18),
-                                label: const Text('0.75x'),
-                              ),
-                            ],
-                          ),
-                        ] else
-                          Text(
-                            'Tap card to reveal meaning & audio',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
+                              textAlign: TextAlign.center,
                             ),
-                          ),
-                      ],
+                            const SizedBox(height: 8),
+                            Text(
+                              card.meaning,
+                              style: theme.textTheme.bodyLarge,
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 18),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () => controller.speakMessage(
+                                    messageId: cardId,
+                                    text: card.nativeScript,
+                                    slow: false,
+                                  ),
+                                  icon: const Icon(Icons.volume_up_rounded,
+                                      size: 18),
+                                  label: const Text('Listen'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () => controller.speakMessage(
+                                    messageId: cardId,
+                                    text: card.nativeScript,
+                                    slow: true,
+                                  ),
+                                  icon: const Icon(
+                                      Icons.slow_motion_video_rounded,
+                                      size: 18),
+                                  label: const Text('0.75x'),
+                                ),
+                              ],
+                            ),
+                          ] else
+                            Text(
+                              'Tap card to reveal • Swipe right if remembered',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
+                ),
                 ),
               ),
             ),
@@ -223,14 +278,24 @@ class _FlashcardReviewTabState extends State<_FlashcardReviewTab> {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () => _nextCard(cards.length),
+                  onPressed: () => _handleReview(
+                    controller,
+                    currentSaved,
+                    false,
+                    cards.length,
+                  ),
                   child: const Text('Practice Again'),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton(
-                  onPressed: () => _nextCard(cards.length),
+                  onPressed: () => _handleReview(
+                    controller,
+                    currentSaved,
+                    true,
+                    cards.length,
+                  ),
                   child: const Text('Got It →'),
                 ),
               ),
@@ -261,35 +326,11 @@ class _SavedTabState extends State<_SavedTab> {
     final colorScheme = theme.colorScheme;
 
     if (widget.phrases.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.bookmark_border_rounded,
-                size: 52,
-                color: colorScheme.primary.withValues(alpha: 0.7),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'No saved phrases yet',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Tap the bookmark icon on any phrase in Tutor, Daily Lessons, or Offline Essentials to save it here.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
+      return const StateView(
+        icon: Icons.bookmark_border_rounded,
+        title: 'No saved phrases yet',
+        message:
+            'Tap the bookmark icon on any phrase in Tutor, Daily Lessons, or Offline Essentials to save it here.',
       );
     }
 

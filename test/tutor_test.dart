@@ -70,4 +70,29 @@ void main() {
     await tester.scrollUntilVisible(find.text('Continue'), 200);
     expect(find.text('Continue'), findsOneWidget);
   });
+
+  test('SavedPhrase SM-2 spaced repetition updates intervals', () {
+    final phrase = SavedPhrase(
+      id: '1',
+      language: TutorLanguage.kannada,
+      nativeScript: 'ನಮಸ್ಕಾರ',
+      transliteration: 'Namaskara',
+      meaning: 'Hello',
+      savedAt: DateTime.now().subtract(const Duration(days: 1)),
+    );
+    expect(phrase.isDueForReview, isTrue);
+
+    final firstReview = phrase.recordReview(remembered: true);
+    expect(firstReview.repetitions, 1);
+    expect(firstReview.intervalDays, 1);
+    expect(firstReview.isDueForReview, isFalse);
+
+    final secondReview = firstReview.recordReview(remembered: true);
+    expect(secondReview.repetitions, 2);
+    expect(secondReview.intervalDays, 3);
+
+    final missed = secondReview.recordReview(remembered: false);
+    expect(missed.repetitions, 0);
+    expect(missed.intervalDays, 1);
+  });
 }

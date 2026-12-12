@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/motion.dart';
 import '../state/tutor_controller.dart';
+import '../widgets/scale_tap.dart';
 import 'settings_screen.dart';
 
 class TodayTab extends StatelessWidget {
@@ -76,13 +78,33 @@ class TodayTab extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Last 7 Days',
+                  'Last 7 Days (${week.where((e) => e).length}/7)',
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(
+                    begin: 0,
+                    end: week.where((e) => e).length / 7.0,
+                  ),
+                  duration: MotionSpec.duration(
+                    context,
+                    const Duration(milliseconds: 450),
+                  ),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, val, _) => ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: val,
+                      minHeight: 6,
+                      backgroundColor: colorScheme.surfaceContainerHighest,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: List.generate(7, (i) {
@@ -224,6 +246,13 @@ class _RecommendedNextCard extends StatelessWidget {
       subtitle = '5 words, 2 phrases, and a quick speaking quiz.';
       cta = 'Start Lesson';
       action = () => onNavigateTab(2);
+    } else if (controller.dueReviewPhrases.isNotEmpty) {
+      final dueCount = controller.dueReviewPhrases.length;
+      badge = 'ADAPTIVE REVIEW';
+      title = '$dueCount ${dueCount == 1 ? "Phrase" : "Phrases"} Due for Review';
+      subtitle = 'Quick spaced-repetition flashcards to lock them in.';
+      cta = 'Review Now';
+      action = () => onNavigateTab(3);
     } else if (controller.savedPhrases.isNotEmpty) {
       badge = 'REVIEW';
       title = 'Review ${controller.savedPhrases.length} Saved Phrases';
@@ -297,10 +326,10 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
+    return ScaleTap(
+      haptic: true,
+      onTap: onTap,
+      child: Card(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
           child: Column(

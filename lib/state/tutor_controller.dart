@@ -51,6 +51,7 @@ class TutorController extends ChangeNotifier {
   bool _hasCompletedOnboarding = false;
   final List<String> _practiceDates = [];
   final List<int> _pronunciationScores = [];
+  final List<String> _recentWeakTips = [];
   bool _reminderEnabled = false;
   int _reminderHour = 8;
   int _reminderMinute = 30;
@@ -74,6 +75,8 @@ class TutorController extends ChangeNotifier {
 
   List<ChatMessage> get freeChatMessages => List.unmodifiable(_freeChatMessages);
   List<SavedPhrase> get savedPhrases => List.unmodifiable(_savedPhrases);
+  List<SavedPhrase> get dueReviewPhrases =>
+      _savedPhrases.where((p) => p.isDueForReview).toList();
   int get streakCount => _streakCount;
   bool get isTodayLessonCompleted => _isTodayLessonCompleted;
   int? get todayBestQuizScore => _todayBestQuizScore;
@@ -142,6 +145,7 @@ class TutorController extends ChangeNotifier {
         _apiKey.trim().isNotEmpty;
     _practiceDates.addAll(await _storage.getPracticeDates());
     _pronunciationScores.addAll(await _storage.getPronunciationScores());
+    _recentWeakTips.addAll(await _storage.getRecentWeakTips());
     _reminderEnabled = await _storage.getReminderEnabled();
     final (rHour, rMin) = await _storage.getReminderTime();
     _reminderHour = rHour;
@@ -359,6 +363,38 @@ What is your name?''',
     await _storage.saveSavedPhrases(_savedPhrases);
   }
 
+  Future<void> reviewSavedPhrase({
+    required String id,
+    required bool remembered,
+  }) async {
+    final idx = _savedPhrases.indexWhere((p) => p.id == id);
+    if (idx < 0) return;
+    _savedPhrases[idx] = _savedPhrases[idx].recordReview(remembered: remembered);
+    notifyListeners();
+    await _storage.saveSavedPhrases(_savedPhrases);
+  }
+
+  Future<List<LessonItem>> getRoleplayHints(RoleplayScenario scenario) async {
+    final msgs = getRoleplayMessages(scenario);
+    final lastAi = msgs.lastWhere(
+      (m) => !m.isUser && !m.isError,
+      orElse: () => ChatMessage(
+        id: 'fallback',
+        text: scenario.locationContext,
+        isUser: false,
+        timestamp: DateTime.now(),
+      ),
+    );
+    return _gemini.suggestRoleplayHints(
+      apiKey: _apiKey,
+      language: _language,
+      level: _level,
+      scenario: scenario,
+      lastAiMessage: lastAi.text,
+      preferredModel: _selectedModel,
+    );
+  }
+
   String _roleplayKey(String scenarioId) => '${_language.name}_$scenarioId';
 
   bool hasRoleplayHistory(String scenarioId) {
@@ -494,9 +530,14 @@ $openMeaning''',
         await _storage.saveRoleplayHistory(rpKey, targetList);
       }
       if (response.pronunciationFeedback != null) {
-        final s = response.pronunciationFeedback!.score;
-        _pronunciationScores.add(s);
-        await _storage.addPronunciationScore(s);
+        final fb = response.pronunciationFeedback!;
+        _pronunciationScores.add(fb.score);
+        await _storage.addPronunciationScore(fb.score);
+        if (fb.score < 8) {
+          _recentWeakTips.add(fb.tip);
+          if (_recentWeakTips.length > 5) _recentWeakTips.removeAt(0);
+          await _storage.addWeakTip(fb.tip);
+        }
       }
       await recordPracticeToday();
 
@@ -678,6 +719,8 @@ $openMeaning''',
         level: _level,
         dateKey: _todayKey(),
         preferredModel: _selectedModel,
+        focusTips: _recentWeakTips,
+        recentRoleplays: _savedRoleplayIds.take(3).toList(),
       );
       _dailyLesson = lesson;
       await _storage.saveDailyLesson(lesson);
@@ -703,6 +746,11 @@ $openMeaning''',
     await recordPracticeToday();
     _pronunciationScores.add(feedback.score);
     await _storage.addPronunciationScore(feedback.score);
+    if (feedback.score < 8) {
+      _recentWeakTips.add(feedback.tip);
+      if (_recentWeakTips.length > 5) _recentWeakTips.removeAt(0);
+      await _storage.addWeakTip(feedback.tip);
+    }
     final prefsScore = (_todayBestQuizScore == null ||
             feedback.score > _todayBestQuizScore!)
         ? feedback.score

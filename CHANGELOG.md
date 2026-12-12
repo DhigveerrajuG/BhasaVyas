@@ -2,6 +2,12 @@
 
 All notable updates to **BhasaVyas** from initial release to the latest build.
 
+## [3.1.0] — Adaptive AI, Spaced Repetition & Purposeful Motion
+- **Adaptive Spaced-Repetition Flashcards:** SM-2 light scheduling on `SavedPhrase` with swipeable cards (swipe right for *Got It*, left for *Practice Again*) and "Due Today" prompts on the **Today** tab.
+- **Personalized Daily Lessons:** Feeds recent weak pronunciation tips and practiced roleplay scenarios into Daily Lesson generation.
+- **Roleplay Reply Hints:** Added a lightbulb **Suggest a Reply** button inside active Roleplay chats with 2 contextual 3-line replies.
+- **Purposeful & Accessible Motion:** Added `MotionSpec` (respecting system reduced-motion settings), tactile `ScaleTap` press feedback, animated 7-day progress bar, pulsing lesson skeletons, message entrance animations, and smooth slide/fade transitions.
+
 ## [3.0.0] — Warm Modern Studio Redesign, 4-Tab Hub, Flashcards & Reminders
 - **Warm Modern Studio Design System:** Deep Navy (`#1E3A5F`) + Warm Saffron (`#E6A82E`) + Warm Paper (`#FAF9F6`) light theme and `#121417` dark theme.
 - **4-Tab Navigation:** **Today** (streak, 7-day activity dots, Recommended Next card, progress stats), **Tutor** (Free Chat & Translation), **Practice** (Daily Lesson + Roleplays), and **Phrasebook** (Flashcard Review + Saved + Offline Essentials).

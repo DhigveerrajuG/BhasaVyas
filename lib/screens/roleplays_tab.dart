@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/motion.dart';
 import '../data/roleplay_scenarios.dart';
 import '../state/tutor_controller.dart';
 import '../widgets/proficiency_chip_bar.dart';
+import '../widgets/scale_tap.dart';
 import 'roleplay_chat_screen.dart';
 
 class RoleplaysTab extends StatefulWidget {
@@ -74,19 +76,18 @@ class _RoleplaysTabState extends State<RoleplaysTab> {
               const SizedBox(height: 12),
               ...filtered.map((scenario) {
                 final hasHistory = controller.hasRoleplayHistory(scenario.id);
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () {
-                      controller.startRoleplayIfNeeded(scenario);
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              RoleplayChatScreen(scenario: scenario),
-                        ),
-                      );
-                    },
+                return ScaleTap(
+                  haptic: true,
+                  onTap: () {
+                    controller.startRoleplayIfNeeded(scenario);
+                    Navigator.of(context).push(
+                      MotionSpec.slideFadeRoute(
+                        RoleplayChatScreen(scenario: scenario),
+                      ),
+                    );
+                  },
+                  child: Card(
+                    margin: const EdgeInsets.only(bottom: 12),
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(

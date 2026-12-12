@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/motion.dart';
 import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
 
@@ -66,7 +67,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Scaffold(
       body: SafeArea(
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 240),
+          duration: MotionSpec.duration(context),
           child: _step == 0
               ? _buildLanguageStep(context, controller, theme, colorScheme)
               : _buildApiKeyStep(context, controller, theme, colorScheme),
@@ -87,19 +88,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       children: [
         const SizedBox(height: 12),
         Center(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: Image.asset(
-              'assets/icon/app_icon.png',
-              width: 72,
-              height: 72,
-              errorBuilder: (_, __, ___) => CircleAvatar(
-                radius: 36,
-                backgroundColor: colorScheme.primary,
-                child: const Icon(
-                  Icons.translate_rounded,
-                  color: Colors.white,
-                  size: 34,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(
+              begin: MotionSpec.reduceMotion(context) ? 1.0 : 0.85,
+              end: 1.0,
+            ),
+            duration: MotionSpec.duration(
+              context,
+              const Duration(milliseconds: 420),
+            ),
+            curve: Curves.easeOutBack,
+            builder: (context, val, child) => Transform.scale(
+              scale: val,
+              child: Opacity(opacity: val.clamp(0.0, 1.0), child: child),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Image.asset(
+                'assets/icon/app_icon.png',
+                width: 72,
+                height: 72,
+                errorBuilder: (_, __, ___) => CircleAvatar(
+                  radius: 36,
+                  backgroundColor: colorScheme.primary,
+                  child: const Icon(
+                    Icons.translate_rounded,
+                    color: Colors.white,
+                    size: 34,
+                  ),
                 ),
               ),
             ),

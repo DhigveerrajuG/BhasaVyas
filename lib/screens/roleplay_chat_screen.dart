@@ -18,6 +18,7 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
   final ScrollController _scrollController = ScrollController();
   int _lastItemCount = 0;
   bool _showSettingHint = true;
+  bool _loadingHints = false;
 
   @override
   void dispose() {
@@ -34,6 +35,80 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
         curve: Curves.easeOut,
       );
     });
+  }
+
+  Future<void> _showReplyHints(TutorController controller) async {
+    if (_loadingHints) return;
+    setState(() => _loadingHints = true);
+    try {
+      final hints = await controller.getRoleplayHints(widget.scenario);
+      if (!mounted) return;
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (ctx) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            children: [
+              Text(
+                'Suggested Replies',
+                style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Tap a suggestion to send it in the roleplay, or listen first.',
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              if (hints.isEmpty)
+                const Text('No hints available right now. Try again!')
+              else
+                ...hints.asMap().entries.map((entry) {
+                  final hint = entry.value;
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: ListTile(
+                      title: Text(
+                        hint.nativeScript,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text('${hint.transliteration}\n${hint.meaning}'),
+                      isThreeLine: true,
+                      trailing: IconButton(
+                        icon: const Icon(Icons.volume_up_rounded),
+                        onPressed: () => controller.speakMessage(
+                          messageId: 'rp_hint_${entry.key}',
+                          text: hint.nativeScript,
+                          slow: false,
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        controller.sendChatMessage(
+                          text: hint.nativeScript,
+                          isVoiceMessage: false,
+                          roleplay: widget.scenario,
+                        );
+                      },
+                    ),
+                  );
+                }),
+            ],
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingHints = false);
+    }
   }
 
   @override
@@ -60,6 +135,19 @@ class _RoleplayChatScreenState extends State<RoleplayChatScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: _loadingHints || !controller.hasApiKey
+                ? null
+                : () => _showReplyHints(controller),
+            icon: _loadingHints
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.lightbulb_outline_rounded),
+            tooltip: 'Suggest a reply',
+          ),
           IconButton(
             onPressed: () => controller.resetRoleplay(widget.scenario),
             icon: const Icon(Icons.refresh_rounded),
