@@ -149,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
             0 => TodayTab(onNavigateTab: _navigateToTab),
             1 => const ChatTab(),
             2 => const PracticeTab(),
-            _ => const SavedPhrasesScreen(embedded: true),
+            _ => const SavedPhrasesScreen(),
           },
         ),
       ),

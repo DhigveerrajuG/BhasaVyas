@@ -5,12 +5,11 @@ import '../core/motion.dart';
 import '../data/offline_phrases.dart';
 import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
+import '../widgets/audio_play_row.dart';
 import '../widgets/state_view.dart';
 
 class SavedPhrasesScreen extends StatelessWidget {
-  final bool embedded;
-
-  const SavedPhrasesScreen({super.key, this.embedded = false});
+  const SavedPhrasesScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -19,48 +18,33 @@ class SavedPhrasesScreen extends StatelessWidget {
     final offlineList =
         kOfflineSurvivalPhrases[controller.language] ?? const <LessonItem>[];
 
-    const tabs = TabBar(
-      tabs: [
-        Tab(text: 'Review'),
-        Tab(text: 'Saved'),
-        Tab(text: 'Offline'),
-      ],
-    );
-
-    final body = TabBarView(
-      children: [
-        _FlashcardReviewTab(
-          saved: saved,
-          offlineFallback: offlineList,
-        ),
-        _SavedTab(phrases: saved),
-        _OfflineTab(
-          language: controller.language,
-          items: offlineList,
-        ),
-      ],
-    );
-
-    if (embedded) {
-      return DefaultTabController(
-        length: 3,
-        child: Column(
-          children: [
-            tabs,
-            Expanded(child: body),
-          ],
-        ),
-      );
-    }
-
     return DefaultTabController(
       length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Phrasebook'),
-          bottom: tabs,
-        ),
-        body: body,
+      child: Column(
+        children: [
+          const TabBar(
+            tabs: [
+              Tab(text: 'Review'),
+              Tab(text: 'Saved'),
+              Tab(text: 'Offline'),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                _FlashcardReviewTab(
+                  saved: saved,
+                  offlineFallback: offlineList,
+                ),
+                _SavedTab(phrases: saved),
+                _OfflineTab(
+                  language: controller.language,
+                  items: offlineList,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -374,10 +358,6 @@ class _SavedTabState extends State<_SavedTab> {
             itemCount: filtered.length,
             itemBuilder: (context, index) {
               final phrase = filtered[index];
-              final isNormal = controller.activeSpeakingId == phrase.id &&
-                  !controller.isSlowSpeaking;
-              final isSlow = controller.activeSpeakingId == phrase.id &&
-                  controller.isSlowSpeaking;
 
               return Card(
                 margin: const EdgeInsets.only(bottom: 12),
@@ -453,37 +433,9 @@ class _SavedTabState extends State<_SavedTab> {
                       const SizedBox(height: 2),
                       Text(phrase.meaning, style: theme.textTheme.bodyMedium),
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          TextButton.icon(
-                            onPressed: () => controller.speakMessage(
-                              messageId: phrase.id,
-                              text: phrase.nativeScript,
-                              slow: false,
-                            ),
-                            icon: Icon(
-                              isNormal
-                                  ? Icons.stop_rounded
-                                  : Icons.volume_up_rounded,
-                              size: 18,
-                            ),
-                            label: Text(isNormal ? 'Stop' : 'Listen'),
-                          ),
-                          TextButton.icon(
-                            onPressed: () => controller.speakMessage(
-                              messageId: phrase.id,
-                              text: phrase.nativeScript,
-                              slow: true,
-                            ),
-                            icon: Icon(
-                              isSlow
-                                  ? Icons.stop_rounded
-                                  : Icons.slow_motion_video_rounded,
-                              size: 18,
-                            ),
-                            label: Text(isSlow ? 'Stop' : '0.75x Slow'),
-                          ),
-                        ],
+                      AudioPlayRow(
+                        messageId: phrase.id,
+                        text: phrase.nativeScript,
                       ),
                     ],
                   ),
@@ -529,10 +481,6 @@ class _OfflineTab extends StatelessWidget {
         ...items.asMap().entries.map((entry) {
           final id = 'offline_${language.name}_${entry.key}';
           final item = entry.value;
-          final isNormal =
-              controller.activeSpeakingId == id && !controller.isSlowSpeaking;
-          final isSlow =
-              controller.activeSpeakingId == id && controller.isSlowSpeaking;
           final isSaved = controller.isPhraseSaved(item.nativeScript);
 
           return Card(
@@ -592,37 +540,9 @@ class _OfflineTab extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      TextButton.icon(
-                        onPressed: () => controller.speakMessage(
-                          messageId: id,
-                          text: item.nativeScript,
-                          slow: false,
-                        ),
-                        icon: Icon(
-                          isNormal
-                              ? Icons.stop_rounded
-                              : Icons.volume_up_rounded,
-                          size: 18,
-                        ),
-                        label: Text(isNormal ? 'Stop' : 'Listen'),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => controller.speakMessage(
-                          messageId: id,
-                          text: item.nativeScript,
-                          slow: true,
-                        ),
-                        icon: Icon(
-                          isSlow
-                              ? Icons.stop_rounded
-                              : Icons.slow_motion_video_rounded,
-                          size: 18,
-                        ),
-                        label: Text(isSlow ? 'Stop' : '0.75x Slow'),
-                      ),
-                    ],
+                  AudioPlayRow(
+                    messageId: id,
+                    text: item.nativeScript,
                   ),
                 ],
               ),
