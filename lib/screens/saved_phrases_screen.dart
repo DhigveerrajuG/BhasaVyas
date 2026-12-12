@@ -5,6 +5,7 @@ import '../core/motion.dart';
 import '../data/offline_phrases.dart';
 import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
+import '../widgets/state_view.dart';
 
 class SavedPhrasesScreen extends StatelessWidget {
   final bool embedded;
@@ -186,8 +187,13 @@ class _FlashcardReviewTabState extends State<_FlashcardReviewTab> {
                 dir == DismissDirection.startToEnd,
                 cards.length,
               ),
-              child: GestureDetector(
-                onTap: () => setState(() => _revealed = !_revealed),
+              child: Semantics(
+                button: true,
+                label: _revealed
+                    ? '${card.nativeScript}, ${card.meaning}. Swipe right if remembered, left to practice again.'
+                    : '${card.nativeScript}. Double tap to reveal meaning and audio.',
+                child: GestureDetector(
+                  onTap: () => setState(() => _revealed = !_revealed),
                 child: AnimatedSwitcher(
                   duration: MotionSpec.duration(context),
                   child: Card(
@@ -263,6 +269,7 @@ class _FlashcardReviewTabState extends State<_FlashcardReviewTab> {
                     ),
                   ),
                 ),
+                ),
               ),
             ),
           ),
@@ -319,35 +326,11 @@ class _SavedTabState extends State<_SavedTab> {
     final colorScheme = theme.colorScheme;
 
     if (widget.phrases.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.bookmark_border_rounded,
-                size: 52,
-                color: colorScheme.primary.withValues(alpha: 0.7),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'No saved phrases yet',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Tap the bookmark icon on any phrase in Tutor, Daily Lessons, or Offline Essentials to save it here.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
+      return const StateView(
+        icon: Icons.bookmark_border_rounded,
+        title: 'No saved phrases yet',
+        message:
+            'Tap the bookmark icon on any phrase in Tutor, Daily Lessons, or Offline Essentials to save it here.',
       );
     }
 

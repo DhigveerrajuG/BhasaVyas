@@ -6,6 +6,7 @@ import '../core/motion.dart';
 import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
 import '../widgets/proficiency_chip_bar.dart';
+import '../widgets/state_view.dart';
 import 'settings_screen.dart';
 
 class DailyLessonTab extends StatefulWidget {
@@ -19,6 +20,12 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
   String? _quizTranscript;
   PronunciationFeedback? _quizFeedback;
   bool _isEvaluatingQuiz = false;
+  final Set<String> _practicedIds = {};
+
+  void _markPracticed(String id) {
+    if (_practicedIds.contains(id)) return;
+    setState(() => _practicedIds.add(id));
+  }
 
   @override
   void initState() {
@@ -103,61 +110,17 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
     final colorScheme = theme.colorScheme;
 
     if (!controller.hasApiKey) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.auto_stories_rounded,
-                  size: 48, color: colorScheme.primary),
-              const SizedBox(height: 12),
-              Text(
-                'Daily 5-Minute ${controller.language.displayName} Lesson',
-                style: theme.textTheme.titleMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Add your Gemini API key in Settings to generate today’s bite-sized lesson and speaking quiz.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: ProficiencyLevel.values.map((lvl) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(lvl.label),
-                    selected: lvl == controller.level,
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (_) async {
-                      await controller.setProficiencyLevel(lvl);
-                      if (controller.hasApiKey &&
-                          controller.dailyLesson == null) {
-                        controller.fetchDailyLesson();
-                      }
-                    },
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 14),
-              FilledButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                  );
-                },
-                icon: const Icon(Icons.settings_rounded),
-                label: const Text('Open Settings'),
-              ),
-            ],
-          ),
-        ),
+      return StateView(
+        icon: Icons.auto_stories_rounded,
+        title: 'Daily 5-Minute ${controller.language.displayName} Lesson',
+        message:
+            'Add your Gemini API key in Settings to generate today’s bite-sized lesson and speaking quiz.',
+        actionLabel: 'Open Settings',
+        onAction: () {
+          Navigator.of(context).push(
+            MotionSpec.slideFadeRoute(const SettingsScreen()),
+          );
+        },
       );
     }
 
@@ -166,25 +129,19 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
     }
 
     if (lesson == null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                controller.lessonError ?? 'Tap below to load today’s lesson.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 14),
-              FilledButton.icon(
-                onPressed: () => controller.fetchDailyLesson(forceRefresh: true),
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Generate Lesson'),
-              ),
-            ],
-          ),
-        ),
+      return StateView(
+        icon: controller.lessonError != null
+            ? Icons.cloud_off_rounded
+            : Icons.auto_stories_rounded,
+        iconColor:
+            controller.lessonError != null ? colorScheme.error : colorScheme.primary,
+        title: controller.lessonError != null
+            ? 'Could not load lesson'
+            : 'Ready for today’s lesson',
+        message:
+            controller.lessonError ?? 'Tap below to generate today’s 5-minute lesson.',
+        actionLabel: 'Generate Lesson',
+        onAction: () => controller.fetchDailyLesson(forceRefresh: true),
       );
     }
 
@@ -313,6 +270,53 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 12),
+                Builder(
+                  builder: (context) {
+                    final totalItems =
+                        lesson.vocabulary.length + lesson.phrases.length;
+                    final doneCount = _practicedIds.length.clamp(0, totalItems);
+                    final ratio = totalItems == 0 ? 0.0 : doneCount / totalItems;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Lesson Progress',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            Text(
+                              '$doneCount / $totalItems listened',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0.0, end: ratio),
+                          duration: MotionSpec.duration(context),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, val, _) => ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: val,
+                              minHeight: 6,
+                              backgroundColor:
+                                  colorScheme.surfaceContainerHighest,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
                 const SizedBox(height: 16),
           Text(
             '5 Essential Words',
@@ -322,10 +326,15 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
           ),
           const SizedBox(height: 8),
           ...lesson.vocabulary.asMap().entries.map(
-                (entry) => _LessonItemCard(
-                  id: 'vocab_${entry.key}',
-                  item: entry.value,
-                ),
+                (entry) {
+                  final id = 'vocab_${entry.key}';
+                  return _LessonItemCard(
+                    id: id,
+                    item: entry.value,
+                    practiced: _practicedIds.contains(id),
+                    onPracticed: () => _markPracticed(id),
+                  );
+                },
               ),
           const SizedBox(height: 18),
           Text(
@@ -336,10 +345,15 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
           ),
           const SizedBox(height: 8),
           ...lesson.phrases.asMap().entries.map(
-                (entry) => _LessonItemCard(
-                  id: 'phrase_${entry.key}',
-                  item: entry.value,
-                ),
+                (entry) {
+                  final id = 'phrase_${entry.key}';
+                  return _LessonItemCard(
+                    id: id,
+                    item: entry.value,
+                    practiced: _practicedIds.contains(id),
+                    onPracticed: () => _markPracticed(id),
+                  );
+                },
               ),
           const SizedBox(height: 18),
           Card(
@@ -414,23 +428,82 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
                       child: LinearProgressIndicator(),
                     ),
                   if (_quizFeedback != null) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: colorScheme.surface,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            backgroundColor: colorScheme.primary,
-                            foregroundColor: colorScheme.onPrimary,
-                            child: Text('${_quizFeedback!.score}'),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(child: Text(_quizFeedback!.tip)),
-                        ],
+                    const SizedBox(height: 12),
+                    Semantics(
+                      label:
+                          'Pronunciation score ${_quizFeedback!.score} out of 10. ${_quizFeedback!.tip}',
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surface,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            TweenAnimationBuilder<double>(
+                              tween: Tween(
+                                begin: 0.0,
+                                end: _quizFeedback!.score / 10.0,
+                              ),
+                              duration: MotionSpec.duration(
+                                context,
+                                const Duration(milliseconds: 500),
+                              ),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, val, _) {
+                                final scoreColor = _quizFeedback!.score >= 8
+                                    ? Colors.green.shade600
+                                    : _quizFeedback!.score >= 5
+                                        ? Colors.orange.shade700
+                                        : colorScheme.error;
+                                return SizedBox(
+                                  width: 48,
+                                  height: 48,
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      CircularProgressIndicator(
+                                        value: val,
+                                        strokeWidth: 4.5,
+                                        color: scoreColor,
+                                        backgroundColor:
+                                            colorScheme.surfaceContainerHighest,
+                                      ),
+                                      Text(
+                                        '${_quizFeedback!.score}/10',
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _quizFeedback!.score >= 8
+                                        ? 'Great pronunciation!'
+                                        : 'Nice effort — keep going!',
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _quizFeedback!.tip,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -451,8 +524,15 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
 class _LessonItemCard extends StatelessWidget {
   final String id;
   final LessonItem item;
+  final bool practiced;
+  final VoidCallback? onPracticed;
 
-  const _LessonItemCard({required this.id, required this.item});
+  const _LessonItemCard({
+    required this.id,
+    required this.item,
+    this.practiced = false,
+    this.onPracticed,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -526,11 +606,14 @@ class _LessonItemCard extends StatelessWidget {
             Row(
               children: [
                 TextButton.icon(
-                  onPressed: () => controller.speakMessage(
-                    messageId: id,
-                    text: item.nativeScript,
-                    slow: false,
-                  ),
+                  onPressed: () {
+                    onPracticed?.call();
+                    controller.speakMessage(
+                      messageId: id,
+                      text: item.nativeScript,
+                      slow: false,
+                    );
+                  },
                   icon: Icon(
                     isNormal ? Icons.stop_rounded : Icons.volume_up_rounded,
                     size: 18,
@@ -538,11 +621,14 @@ class _LessonItemCard extends StatelessWidget {
                   label: Text(isNormal ? 'Stop' : 'Listen'),
                 ),
                 TextButton.icon(
-                  onPressed: () => controller.speakMessage(
-                    messageId: id,
-                    text: item.nativeScript,
-                    slow: true,
-                  ),
+                  onPressed: () {
+                    onPracticed?.call();
+                    controller.speakMessage(
+                      messageId: id,
+                      text: item.nativeScript,
+                      slow: true,
+                    );
+                  },
                   icon: Icon(
                     isSlow
                         ? Icons.stop_rounded
@@ -551,6 +637,14 @@ class _LessonItemCard extends StatelessWidget {
                   ),
                   label: Text(isSlow ? 'Stop' : '0.75x Slow'),
                 ),
+                if (practiced) ...[
+                  const Spacer(),
+                  Icon(
+                    Icons.check_circle_rounded,
+                    size: 18,
+                    color: Colors.green.shade600,
+                  ),
+                ],
               ],
             ),
           ],
