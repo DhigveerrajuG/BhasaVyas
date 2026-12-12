@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/motion.dart';
 import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
 import 'chat_tab.dart';
@@ -132,7 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             onPressed: () {
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                MotionSpec.slideFadeRoute(const SettingsScreen()),
               );
             },
             icon: const Icon(Icons.settings_rounded),
@@ -140,14 +141,17 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: [
-          TodayTab(onNavigateTab: _navigateToTab),
-          const ChatTab(),
-          const PracticeTab(),
-          const SavedPhrasesScreen(embedded: true),
-        ],
+      body: AnimatedSwitcher(
+        duration: MotionSpec.duration(context, const Duration(milliseconds: 200)),
+        child: KeyedSubtree(
+          key: ValueKey(_selectedIndex),
+          child: switch (_selectedIndex) {
+            0 => TodayTab(onNavigateTab: _navigateToTab),
+            1 => const ChatTab(),
+            2 => const PracticeTab(),
+            _ => const SavedPhrasesScreen(embedded: true),
+          },
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
+import '../core/motion.dart';
 import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
 import '../widgets/proficiency_chip_bar.dart';
@@ -57,6 +59,7 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
         spokenText: spoken,
       );
       if (mounted) {
+        HapticFeedback.mediumImpact();
         setState(() => _quizFeedback = fb);
       }
     } catch (e) {
@@ -233,36 +236,51 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
                       ),
                     ),
                     if (controller.isTodayLessonCompleted) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.green.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(18),
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(
+                          begin: MotionSpec.reduceMotion(context) ? 1.0 : 0.8,
+                          end: 1.0,
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.check_circle_rounded,
-                              size: 16,
-                              color: theme.brightness == Brightness.dark
-                                  ? Colors.green.shade300
-                                  : Colors.green.shade800,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              controller.todayBestQuizScore != null
-                                  ? 'Done (${controller.todayBestQuizScore}/10)'
-                                  : 'Completed',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
+                        duration: MotionSpec.duration(
+                          context,
+                          const Duration(milliseconds: 360),
+                        ),
+                        curve: Curves.easeOutBack,
+                        builder: (context, scale, child) => Transform.scale(
+                          scale: scale,
+                          child: child,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.green.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.check_circle_rounded,
+                                size: 16,
                                 color: theme.brightness == Brightness.dark
                                     ? Colors.green.shade300
                                     : Colors.green.shade800,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 4),
+                              Text(
+                                controller.todayBestQuizScore != null
+                                    ? 'Done (${controller.todayBestQuizScore}/10)'
+                                    : 'Completed',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.brightness == Brightness.dark
+                                      ? Colors.green.shade300
+                                      : Colors.green.shade800,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -542,15 +560,41 @@ class _LessonItemCard extends StatelessWidget {
   }
 }
 
-class _LessonSkeletonView extends StatelessWidget {
+class _LessonSkeletonView extends StatefulWidget {
   const _LessonSkeletonView();
 
   @override
+  State<_LessonSkeletonView> createState() => _LessonSkeletonViewState();
+}
+
+class _LessonSkeletonViewState extends State<_LessonSkeletonView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+      lowerBound: 0.4,
+      upperBound: 0.9,
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final reduce = MotionSpec.reduceMotion(context);
     final baseColor = Theme.of(context)
         .colorScheme
         .surfaceContainerHighest
-        .withValues(alpha: 0.55);
+        .withValues(alpha: 0.65);
 
     Widget box(double height, {double? width}) {
       return Container(
@@ -563,7 +607,7 @@ class _LessonSkeletonView extends StatelessWidget {
       );
     }
 
-    return ListView(
+    final list = ListView(
       padding: const EdgeInsets.all(16),
       children: [
         box(14, width: 140),
@@ -590,5 +634,8 @@ class _LessonSkeletonView extends StatelessWidget {
         ],
       ],
     );
+
+    if (reduce) return list;
+    return FadeTransition(opacity: _pulse, child: list);
   }
 }

@@ -21,6 +21,7 @@ class LocalStorage {
   static const _kReminderEnabled = 'daily_reminder_enabled';
   static const _kReminderHour = 'daily_reminder_hour';
   static const _kReminderMinute = 'daily_reminder_minute';
+  static const _kRecentWeakTips = 'recent_weak_tips';
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
@@ -199,6 +200,22 @@ class LocalStorage {
     final prefs = await _prefs;
     await prefs.setInt(_kReminderHour, hour);
     await prefs.setInt(_kReminderMinute, minute);
+  }
+
+  Future<List<String>> getRecentWeakTips() async =>
+      (await _prefs).getStringList(_kRecentWeakTips) ?? [];
+
+  Future<void> addWeakTip(String tip) async {
+    final trimmed = tip.trim();
+    if (trimmed.isEmpty) return;
+    final prefs = await _prefs;
+    final list = List<String>.from(prefs.getStringList(_kRecentWeakTips) ?? []);
+    list.remove(trimmed);
+    list.add(trimmed);
+    if (list.length > 5) {
+      list.removeRange(0, list.length - 5);
+    }
+    await prefs.setStringList(_kRecentWeakTips, list);
   }
 
   Future<DailyLesson?> getCachedDailyLesson({

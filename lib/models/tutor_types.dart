@@ -178,15 +178,58 @@ class SavedPhrase {
   final String transliteration;
   final String meaning;
   final DateTime savedAt;
+  final int repetitions;
+  final int intervalDays;
+  final double easeFactor;
+  final DateTime nextReviewAt;
 
-  const SavedPhrase({
+  SavedPhrase({
     required this.id,
     required this.language,
     required this.nativeScript,
     required this.transliteration,
     required this.meaning,
     required this.savedAt,
-  });
+    this.repetitions = 0,
+    this.intervalDays = 0,
+    this.easeFactor = 2.5,
+    DateTime? nextReviewAt,
+  }) : nextReviewAt = nextReviewAt ?? savedAt;
+
+  bool get isDueForReview => !DateTime.now().isBefore(nextReviewAt);
+
+  SavedPhrase recordReview({required bool remembered}) {
+    final int nextReps;
+    final int nextInterval;
+    final double nextEase;
+
+    if (remembered) {
+      nextReps = repetitions + 1;
+      nextInterval = switch (nextReps) {
+        1 => 1,
+        2 => 3,
+        _ => (intervalDays * easeFactor).round().clamp(3, 90),
+      };
+      nextEase = (easeFactor + 0.1).clamp(1.3, 3.0);
+    } else {
+      nextReps = 0;
+      nextInterval = 1;
+      nextEase = (easeFactor - 0.2).clamp(1.3, 3.0);
+    }
+
+    return SavedPhrase(
+      id: id,
+      language: language,
+      nativeScript: nativeScript,
+      transliteration: transliteration,
+      meaning: meaning,
+      savedAt: savedAt,
+      repetitions: nextReps,
+      intervalDays: nextInterval,
+      easeFactor: nextEase,
+      nextReviewAt: DateTime.now().add(Duration(days: nextInterval)),
+    );
+  }
 
   factory SavedPhrase.fromJson(Map<String, dynamic> json) {
     final langName = (json['language'] ?? '').toString();
@@ -194,14 +237,20 @@ class SavedPhrase {
       (e) => e.name == langName,
       orElse: () => TutorLanguage.kannada,
     );
+    final savedAt = DateTime.tryParse((json['saved_at'] ?? '').toString()) ??
+        DateTime.now();
     return SavedPhrase(
       id: (json['id'] ?? '').toString(),
       language: lang,
       nativeScript: (json['native_script'] ?? '').toString(),
       transliteration: (json['transliteration'] ?? '').toString(),
       meaning: (json['meaning'] ?? '').toString(),
-      savedAt: DateTime.tryParse((json['saved_at'] ?? '').toString()) ??
-          DateTime.now(),
+      savedAt: savedAt,
+      repetitions: (json['repetitions'] as num?)?.toInt() ?? 0,
+      intervalDays: (json['interval_days'] as num?)?.toInt() ?? 0,
+      easeFactor: (json['ease_factor'] as num?)?.toDouble() ?? 2.5,
+      nextReviewAt: DateTime.tryParse((json['next_review_at'] ?? '').toString()) ??
+          savedAt,
     );
   }
 
@@ -212,6 +261,10 @@ class SavedPhrase {
         'transliteration': transliteration,
         'meaning': meaning,
         'saved_at': savedAt.toIso8601String(),
+        'repetitions': repetitions,
+        'interval_days': intervalDays,
+        'ease_factor': easeFactor,
+        'next_review_at': nextReviewAt.toIso8601String(),
       };
 }
 

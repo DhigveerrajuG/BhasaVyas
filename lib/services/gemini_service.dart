@@ -226,15 +226,25 @@ Respond in JSON with this exact schema:
     required ProficiencyLevel level,
     required String dateKey,
     String? preferredModel,
+    List<String> focusTips = const [],
+    List<String> recentRoleplays = const [],
   }) async {
     if (apiKey.trim().isEmpty) {
       throw Exception('Missing Gemini API key. Please add your key in Settings.');
     }
 
+    final personalization = [
+      if (focusTips.isNotEmpty)
+        'Recent pronunciation focus areas to reinforce: ${focusTips.join("; ")}.',
+      if (recentRoleplays.isNotEmpty)
+        'Recent roleplay situations the learner practiced: ${recentRoleplays.join(", ")}.',
+    ].join('\n');
+
     final prompt = '''
 Generate a fresh 5-minute daily bite-sized ${language.displayName} (${language.nativeLabel}) lesson for a ${level.label} learner.
 Dialect: ${language.dialectContext}.
 ${level.promptGuidance}
+$personalization
 
 Return valid JSON with this exact schema:
 {
@@ -303,6 +313,68 @@ Requirements:
       language: language,
       level: level,
     );
+  }
+
+  Future<List<LessonItem>> suggestRoleplayHints({
+    required String apiKey,
+    required TutorLanguage language,
+    required ProficiencyLevel level,
+    required RoleplayScenario scenario,
+    required String lastAiMessage,
+    String? preferredModel,
+  }) async {
+    if (apiKey.trim().isEmpty) {
+      throw Exception('Missing Gemini API key. Please add your key in Settings.');
+    }
+
+    final prompt = '''
+The learner is in a ${language.displayName} (${language.nativeLabel}) roleplay: ${scenario.title} with ${scenario.aiCharacter}.
+Level: ${level.label}.
+The character just said:
+"$lastAiMessage"
+
+Suggest 2 natural, helpful replies the learner can say next.
+Return valid JSON:
+{
+  "hints": [
+    {
+      "native_script": "<reply in ${language.nativeLabel}>",
+      "transliteration": "<English transliteration>",
+      "meaning": "<English meaning>"
+    }
+  ]
+}''';
+
+    final body = {
+      'contents': [
+        {
+          'role': 'user',
+          'parts': [
+            {'text': prompt}
+          ]
+        }
+      ],
+      'generationConfig': {
+        'responseMimeType': 'application/json',
+      },
+    };
+
+    final response = await _postGenerateContent(
+      apiKey: apiKey,
+      body: body,
+      preferredModel: preferredModel,
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extractErrorMessage(response));
+    }
+
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final parsed = _tryParseJsonMap(_extractCandidateText(decoded));
+    final rawHints = (parsed?['hints'] as List<dynamic>? ?? []);
+    return rawHints
+        .map((e) => LessonItem.fromJson(Map<String, dynamic>.from(e as Map)))
+        .take(2)
+        .toList();
   }
 
   Future<PronunciationFeedback> evaluateQuizAttempt({

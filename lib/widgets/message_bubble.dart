@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/motion.dart';
 import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
 
@@ -13,6 +14,25 @@ class MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final content = _buildBubble(context);
+    if (MotionSpec.reduceMotion(context)) return content;
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: content,
+    );
+  }
+
+  Widget _buildBubble(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final controller = context.watch<TutorController>();
@@ -181,6 +201,25 @@ class _FormattedTutorBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final content = _buildBubble(context);
+    if (MotionSpec.reduceMotion(context)) return content;
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: content,
+    );
+  }
+
+  Widget _buildBubble(BuildContext context) {
     final blocks = text
         .split(RegExp(r'\n\s*\n'))
         .map((b) => b.trim())
@@ -233,6 +272,25 @@ class _ThreeLinePhraseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final content = _buildBubble(context);
+    if (MotionSpec.reduceMotion(context)) return content;
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: content,
+    );
+  }
+
+  Widget _buildBubble(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final controller = context.watch<TutorController>();
@@ -334,6 +392,25 @@ class _AudioButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final content = _buildBubble(context);
+    if (MotionSpec.reduceMotion(context)) return content;
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: content,
+    );
+  }
+
+  Widget _buildBubble(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Material(
       color: active
@@ -378,6 +455,25 @@ class _PronunciationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final content = _buildBubble(context);
+    if (MotionSpec.reduceMotion(context)) return content;
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: content,
+    );
+  }
+
+  Widget _buildBubble(BuildContext context) {
     final theme = Theme.of(context);
     final score = feedback.score;
     final Color badgeColor = score >= 8
