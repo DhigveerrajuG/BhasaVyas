@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BhasaVyas — AI Voice &amp; Text Tutor for Indian Languages</title>
+  <meta name="description" content="Practice spoken Kannada, Hindi, Tamil, Malayalam, and Telugu with an interactive AI voice tutor, 3-line phrase cards, city roleplays, and offline survival phrases." />
+  <link rel="icon" type="image/png" href="app_icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #1E3A5F;
+      --saffron: #E6A82E;
+      --bg: #FAF9F6;
+      --card: #FFFFFF;
+      --text: #161B22;
+      --muted: #5A6577;
+      --border: #E5E7EB;
+      --pill-bg: #EEF2F8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --navy: #8AB4F8;
+        --saffron: #F5C451;
+        --bg: #121417;
+        --card: #1C1F24;
+        --text: #F0F3F7;
+        --muted: #A0AAB8;
+        --border: #2C313A;
+        --pill-bg: #232A35;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    header {
+      padding: 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+    }
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .nav-links a:hover { color: var(--navy); }
+
+    .hero {
+      padding: 56px 0 40px;
+      text-align: center;
+    }
+    .version-badge {
+      display: inline-block;
+      background: var(--pill-bg);
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 4.5vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 16px;
+    }
+    .hero p {
+      max-width: 640px;
+      margin: 0 auto 24px;
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+    .lang-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+    .lang-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 24px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      text-decoration: none;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: #1E3A5F;
+      color: #FFFFFF;
+    }
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .platform-note {
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    section {
+      padding: 38px 0;
+    }
+    section h2 {
+      font-size: 1.55rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+    .section-sub {
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .card h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--saffron);
+      color: #161B22;
+      font-weight: 800;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+    .privacy-box {
+      background: var(--pill-bg);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 42px;
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    footer a {
+      color: var(--navy);
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a class="brand" href="#">
+        <img src="app_icon.png" alt="BhasaVyas Icon" />
+        <span>BhasaVyas</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#setup">Setup</a>
+        <a href="https://github.com/DhigveerrajuG/BhasaVyas" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="version-badge" id="version-badge">Android APK • Latest Release</div>
+        <h1>Speak Everyday Indian Languages with Confidence</h1>
+        <p>
+          An interactive AI voice &amp; text tutor for spoken Kannada, Hindi, Tamil, Malayalam, and Telugu—with clear 3-line phrase cards, slow playback, city roleplays, and offline survival phrases.
+        </p>
+        <div class="lang-pills">
+          <span class="lang-pill">ಕನ್ನಡ • Kannada</span>
+          <span class="lang-pill">हिन्दी • Hindi</span>
+          <span class="lang-pill">தமிழ் • Tamil</span>
+          <span class="lang-pill">മലയാളം • Malayalam</span>
+          <span class="lang-pill">తెలుగు • Telugu</span>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-primary" id="download-btn" href="https://github.com/DhigveerrajuG/BhasaVyas/releases/download/latest/app-release.apk">
+            Download Android APK
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/DhigveerrajuG/BhasaVyas/releases" target="_blank" rel="noopener">
+            View All Releases
+          </a>
+        </div>
+        <p class="platform-note">Android 6.0+ • Free &amp; Open Source (MIT) • Hosted via GitHub Releases</p>
+      </section>
+
+      <section id="features">
+        <h2>Built for Real-World Speaking</h2>
+        <p class="section-sub">Everything you need for 5 minutes of daily spoken practice—without ads or clutter.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>Tap-to-Speak &amp; 0.75x Slow Audio</h3>
+            <p>Speak naturally in your target language or Kanglish/Hinglish with a live waveform, get a 1–10 fluency score, and replay any phrase at 0.75x slow speed.</p>
+          </div>
+          <div class="card">
+            <h3>3-Line Teaching Cards</h3>
+            <p>Every taught phrase is formatted cleanly in Native Script, English Transliteration, and English Meaning—with 1-tap play and bookmarking.</p>
+          </div>
+          <div class="card">
+            <h3>City-Adapted Roleplays</h3>
+            <p>Practice auto rides, city buses, markets, landlords, and local eateries tailored to Bengaluru, Chennai, Hyderabad, Kochi, and Delhi/Mumbai—with reply hints if you get stuck.</p>
+          </div>
+          <div class="card">
+            <h3>Personalized Daily Lessons</h3>
+            <p>5 essential words, 2 phrases, and a quick speaking quiz adapted to your proficiency level and recent pronunciation tips.</p>
+          </div>
+          <div class="card">
+            <h3>Spaced-Repetition Flashcards</h3>
+            <p>Swipe through saved phrases in Review mode with SM-2 scheduling and browse built-in Offline Essentials anytime without internet.</p>
+          </div>
+          <div class="card">
+            <h3>Gentle Daily Reminders</h3>
+            <p>Track your 7-day activity and streak on the Today hub with optional local practice reminders at your preferred time.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="setup">
+        <h2>3-Step Setup</h2>
+        <p class="section-sub">Get started in under two minutes using your own Google Gemini API key.</p>
+        <div class="grid">
+          <div class="card">
+            <div class="step-num">1</div>
+            <h3>Install the APK</h3>
+            <p>Download the Android APK above, tap to open it, and allow <em>Install unknown apps</em> if prompted.</p>
+          </div>
+          <div class="card">
+            <div class="step-num">2</div>
+            <h3>Add Your Gemini Key</h3>
+            <p>Paste your Gemini API key in Onboarding or Settings—or tap <strong>Skip</strong> to explore the Offline Phrasebook right away.</p>
+          </div>
+          <div class="card">
+            <div class="step-num">3</div>
+            <h3>Allow Mic &amp; Speak</h3>
+            <p>Grant microphone permission when prompted and tap the mic to start practicing or translating.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="privacy-box">
+          <div>
+            <h3>Private by Design</h3>
+            <p style="color: var(--muted); font-size: 0.94rem;">No accounts, no ads, no analytics. Your API key, saved phrases, and chat history stay 100% locally on your phone.</p>
+          </div>
+          <a class="btn btn-secondary" href="https://github.com/DhigveerrajuG/BhasaVyas/issues" target="_blank" rel="noopener">
+            Report an Issue
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>BhasaVyas • Open Source under MIT License</span>
+      <span>
+        <a href="https://github.com/DhigveerrajuG/BhasaVyas/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+        &nbsp;•&nbsp;
+        <a href="https://github.com/DhigveerrajuG/BhasaVyas" target="_blank" rel="noopener">Source Code</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    fetch('https://api.github.com/repos/DhigveerrajuG/BhasaVyas/releases/latest')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data || !data.tag_name) return;
+        document.getElementById('version-badge').textContent = 'Android APK • ' + data.tag_name;
+        const apk = (data.assets || []).find(a => a.name && a.name.endsWith('.apk'));
+        if (apk && apk.browser_download_url) {
+          document.getElementById('download-btn').href = apk.browser_download_url;
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
