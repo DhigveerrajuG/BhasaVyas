@@ -145,9 +145,13 @@ class _VoiceChatInputState extends State<VoiceChatInput> {
             icon: const Icon(Icons.close_rounded),
             tooltip: 'Cancel',
           ),
-          _SoundLevelWaveform(
-            level: controller.soundLevel,
-            color: colorScheme.error,
+          Semantics(
+            label: 'Listening to your voice',
+            liveRegion: true,
+            child: _SoundLevelWaveform(
+              level: controller.soundLevel,
+              color: colorScheme.error,
+            ),
           ),
           const SizedBox(width: 8),
           Expanded(

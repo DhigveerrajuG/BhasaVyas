@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; script-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'self';" />
   <title>BhasaVyas — AI Voice &amp; Text Tutor for Indian Languages</title>
   <meta name="description" content="Practice spoken Kannada, Hindi, Tamil, Malayalam, and Telugu with an interactive AI voice tutor, 3-line phrase cards, city roleplays, and offline survival phrases." />
   <link rel="icon" type="image/png" href="app_icon.png" />
@@ -114,7 +115,7 @@
     }
 
     .hero {
-      padding: 48px 0 36px;
+      padding: 46px 0 34px;
       text-align: center;
     }
     .version-badge {
@@ -145,16 +146,54 @@
       flex-wrap: wrap;
       justify-content: center;
       gap: 8px;
-      margin-bottom: 26px;
+      margin-bottom: 18px;
     }
     .lang-pill {
       background: var(--card);
+      color: var(--text);
       border: 1px solid var(--border);
-      padding: 6px 14px;
+      padding: 8px 15px;
       border-radius: 999px;
+      font-family: inherit;
       font-size: 0.9rem;
       font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
     }
+    .lang-pill:hover { border-color: var(--navy); }
+    .lang-pill[aria-pressed="true"] {
+      background: var(--pill-bg);
+      border-color: var(--navy);
+      color: var(--navy);
+    }
+
+    .phrase-preview {
+      max-width: 480px;
+      margin: 0 auto 26px;
+      text-align: left;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--saffron);
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+    }
+    .phrase-preview .native {
+      font-size: 1.14rem;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+    .phrase-preview .translit {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 2px;
+    }
+    .phrase-preview .meaning {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
     .cta-row {
       display: flex;
       flex-wrap: wrap;
@@ -185,12 +224,6 @@
       color: var(--text);
       border: 1px solid var(--border);
     }
-    .btn-disabled {
-      background: var(--pill-bg);
-      color: var(--muted);
-      cursor: not-allowed;
-      pointer-events: none;
-    }
     .platform-note {
       margin-top: 12px;
       font-size: 0.86rem;
@@ -218,6 +251,11 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 20px;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--navy);
     }
     .card h3 {
       font-size: 1.05rem;
@@ -292,8 +330,8 @@
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .btn { transition: none; }
-      .btn:active { transform: none; }
+      .btn, .card, .lang-pill { transition: none; }
+      .btn:active, .card:hover { transform: none; }
     }
   </style>
 </head>
@@ -310,7 +348,7 @@
         <a href="#features">Features</a>
         <a href="#setup">Setup</a>
         <a href="#faq">FAQ</a>
-        <a href="https://github.com/DhigveerrajuG/BhasaVyas" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/DhigveerrajuG/BhasaVyas" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
     </header>
 
@@ -323,18 +361,26 @@
         <p>
           An interactive AI voice &amp; text tutor for spoken Kannada, Hindi, Tamil, Malayalam, and Telugu—with clear 3-line phrase cards, slow playback, city roleplays, and offline survival phrases.
         </p>
-        <div class="lang-pills" aria-label="Supported languages">
-          <span class="lang-pill">ಕನ್ನಡ • Kannada</span>
-          <span class="lang-pill">हिन्दी • Hindi</span>
-          <span class="lang-pill">தமிழ் • Tamil</span>
-          <span class="lang-pill">മലയാളം • Malayalam</span>
-          <span class="lang-pill">తెలుగు • Telugu</span>
+
+        <div class="lang-pills" role="group" aria-label="Preview a phrase by language">
+          <button type="button" class="lang-pill" data-lang="kn" aria-pressed="true">ಕನ್ನಡ • Kannada</button>
+          <button type="button" class="lang-pill" data-lang="hi" aria-pressed="false">हिन्दी • Hindi</button>
+          <button type="button" class="lang-pill" data-lang="ta" aria-pressed="false">தமிழ் • Tamil</button>
+          <button type="button" class="lang-pill" data-lang="ml" aria-pressed="false">മലയാളം • Malayalam</button>
+          <button type="button" class="lang-pill" data-lang="te" aria-pressed="false">తెలుగు • Telugu</button>
         </div>
+
+        <div class="phrase-preview" aria-live="polite">
+          <div class="native" id="preview-native">ನಮಸ್ಕಾರ, ಹೇಗಿದ್ದೀರಾ?</div>
+          <div class="translit" id="preview-translit">Namaskara, hegiddira?</div>
+          <div class="meaning" id="preview-meaning">Hello, how are you?</div>
+        </div>
+
         <div class="cta-row">
           <a class="btn btn-primary" id="download-btn" href="https://github.com/DhigveerrajuG/BhasaVyas/releases/download/latest/app-release.apk">
             Download Android APK
           </a>
-          <a class="btn btn-secondary" id="release-notes-btn" href="https://github.com/DhigveerrajuG/BhasaVyas/releases/latest" target="_blank" rel="noopener">
+          <a class="btn btn-secondary" id="release-notes-btn" href="https://github.com/DhigveerrajuG/BhasaVyas/releases/latest" target="_blank" rel="noopener noreferrer">
             Release Notes
           </a>
         </div>
@@ -362,7 +408,7 @@
               <li>iOS source configuration exists, but no App Store or IPA build is published yet.</li>
               <li>On iPhone/iPad? Follow progress or request an iOS build on GitHub Issues.</li>
             </ul>
-            <a class="btn btn-secondary" href="https://github.com/DhigveerrajuG/BhasaVyas/issues" target="_blank" rel="noopener">
+            <a class="btn btn-secondary" href="https://github.com/DhigveerrajuG/BhasaVyas/issues" target="_blank" rel="noopener noreferrer">
               Request iOS Build
             </a>
           </div>
@@ -445,7 +491,7 @@
             <h3>Private by Design</h3>
             <p style="color: var(--muted); font-size: 0.94rem;">No accounts, no ads, no analytics. Your API key, saved phrases, and chat history stay 100% locally on your phone.</p>
           </div>
-          <a class="btn btn-secondary" href="https://github.com/DhigveerrajuG/BhasaVyas/issues" target="_blank" rel="noopener">
+          <a class="btn btn-secondary" href="https://github.com/DhigveerrajuG/BhasaVyas/issues" target="_blank" rel="noopener noreferrer">
             Report an Issue
           </a>
         </div>
@@ -455,17 +501,39 @@
     <footer>
       <span>BhasaVyas • Open Source under MIT License</span>
       <span>
-        <a href="https://github.com/DhigveerrajuG/BhasaVyas/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+        <a href="https://github.com/DhigveerrajuG/BhasaVyas/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
         &nbsp;•&nbsp;
-        <a href="https://github.com/DhigveerrajuG/BhasaVyas/releases" target="_blank" rel="noopener">All Releases</a>
+        <a href="https://github.com/DhigveerrajuG/BhasaVyas/releases" target="_blank" rel="noopener noreferrer">All Releases</a>
         &nbsp;•&nbsp;
-        <a href="https://github.com/DhigveerrajuG/BhasaVyas" target="_blank" rel="noopener">Source Code</a>
+        <a href="https://github.com/DhigveerrajuG/BhasaVyas" target="_blank" rel="noopener noreferrer">Source Code</a>
       </span>
     </footer>
   </div>
 
   <script>
     (function () {
+      var trustedPrefix = 'https://github.com/DhigveerrajuG/BhasaVyas/';
+      var samples = {
+        kn: { n: 'ನಮಸ್ಕಾರ, ಹೇಗಿದ್ದೀರಾ?', t: 'Namaskara, hegiddira?', m: 'Hello, how are you?' },
+        hi: { n: 'नमस्ते, आप कैसे हैं?', t: 'Namaste, aap kaise hain?', m: 'Hello, how are you?' },
+        ta: { n: 'வணக்கம், எப்படி இருக்கிறீர்கள்?', t: 'Vanakkam, eppadi irukkireergal?', m: 'Hello, how are you?' },
+        ml: { n: 'നമസ്കാരം, സുഖമാണോ?', t: 'Namaskaram, sughamaano?', m: 'Hello, are you well?' },
+        te: { n: 'నమస్కారం, ఎలా ఉన్నారు?', t: 'Namaskaram, ela unnaru?', m: 'Hello, how are you?' }
+      };
+
+      var pills = document.querySelectorAll('.lang-pill[data-lang]');
+      pills.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-lang');
+          var item = samples[key];
+          if (!item) return;
+          pills.forEach(function (p) { p.setAttribute('aria-pressed', String(p === btn)); });
+          document.getElementById('preview-native').textContent = item.n;
+          document.getElementById('preview-translit').textContent = item.t;
+          document.getElementById('preview-meaning').textContent = item.m;
+        });
+      });
+
       var ua = navigator.userAgent || '';
       var notice = document.getElementById('device-notice');
       if (/iPhone|iPad|iPod/i.test(ua)) {
@@ -487,12 +555,15 @@
           var notesBtn = document.getElementById('release-notes-btn');
 
           badge.textContent = 'Android APK • ' + data.tag_name;
-          if (data.html_url) notesBtn.href = data.html_url;
+          if (data.html_url && data.html_url.indexOf(trustedPrefix) === 0) {
+            notesBtn.href = data.html_url;
+          }
 
           var apk = (data.assets || []).find(function (a) {
-            return a.name && a.name.endsWith('.apk');
+            return a.name && a.name.endsWith('.apk') &&
+              a.browser_download_url && a.browser_download_url.indexOf(trustedPrefix) === 0;
           });
-          if (apk && apk.browser_download_url) {
+          if (apk) {
             dlBtn.href = apk.browser_download_url;
             cardBtn.href = apk.browser_download_url;
             var mb = apk.size ? (apk.size / (1024 * 1024)).toFixed(1) + ' MB' : 'APK';

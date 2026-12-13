@@ -457,27 +457,31 @@ class _DailyLessonTabState extends State<DailyLessonTab> {
                                     : _quizFeedback!.score >= 5
                                         ? Colors.orange.shade700
                                         : colorScheme.error;
-                                return SizedBox(
-                                  width: 48,
-                                  height: 48,
-                                  child: Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      CircularProgressIndicator(
-                                        value: val,
-                                        strokeWidth: 4.5,
-                                        color: scoreColor,
-                                        backgroundColor:
-                                            colorScheme.surfaceContainerHighest,
-                                      ),
-                                      Text(
-                                        '${_quizFeedback!.score}/10',
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(
-                                          fontWeight: FontWeight.w800,
+                                return Semantics(
+                                  label:
+                                      'Pronunciation score ${_quizFeedback!.score} out of 10',
+                                  child: SizedBox(
+                                    width: 48,
+                                    height: 48,
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        CircularProgressIndicator(
+                                          value: val,
+                                          strokeWidth: 4.5,
+                                          color: scoreColor,
+                                          backgroundColor:
+                                              colorScheme.surfaceContainerHighest,
                                         ),
-                                      ),
-                                    ],
+                                        Text(
+                                          '${_quizFeedback!.score}/10',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 );
                               },
