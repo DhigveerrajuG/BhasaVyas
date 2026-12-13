@@ -31,7 +31,7 @@
 
 ## Download & Install (Android)
 
-1. Download the latest **`app-release.apk`** from [GitHub Releases](https://github.com/DhigveerrajuG/BhasaVyas/releases/tag/latest).
+1. Visit the official website: **[bhasavyas.vercel.app](https://bhasavyas.vercel.app/)** (or download directly from [GitHub Releases](https://github.com/DhigveerrajuG/BhasaVyas/releases/tag/latest)).
 2. Install the APK on your Android device (allow *Install unknown apps* if prompted).
 3. Open **Bheeshma Tutor** → tap **Settings** (gear icon) → paste your **Gemini API key** → tap **Save & Verify Key**.
 4. Grant **Microphone** permission when prompted to use **Hold to Speak**.

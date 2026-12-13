@@ -18,8 +18,11 @@ To publish a new version of **BhasaVyas**:
    ```
 4. GitHub Actions ([android-apk.yml](../.github/workflows/android-apk.yml)) will automatically build, sign, and publish `BhasaVyas-v3.2.0.apk` and update the rolling `latest` tag—no manual edits to `docs/index.html` are required.
 
-## 2. Enabling GitHub Pages (One-Time Setup)
-1. Open **Settings → Pages** in `DhigveerrajuG/BhasaVyas`.
-2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
-3. Select **Branch: `main`** and **Folder: `/docs`**, then click **Save**.
-4. The site will be live at `https://dhigveerrajug.github.io/BhasaVyas/`.
+## 2. Website Hosting (Vercel & GitHub Pages)
+- **Primary Website (Vercel):** `https://bhasavyas.vercel.app/` (root directory set to `docs`).
+- **Mirror (GitHub Pages):** `https://dhigveerrajug.github.io/BhasaVyas/` (`Settings → Pages → Branch: main / /docs`).
+
+## 3. Google Search Indexing
+1. Open [Google Search Console](https://search.google.com/search-console) and add `https://bhasavyas.vercel.app/` as a URL-prefix property.
+2. Verify ownership using the HTML tag or DNS/Vercel verification.
+3. Submit `https://bhasavyas.vercel.app/sitemap.xml` under **Sitemaps** and request indexing for `/`.
