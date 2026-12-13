@@ -6,11 +6,13 @@ import '../state/tutor_controller.dart';
 class AudioPlayRow extends StatelessWidget {
   final String messageId;
   final String text;
+  final VoidCallback? onPlay;
 
   const AudioPlayRow({
     super.key,
     required this.messageId,
     required this.text,
+    this.onPlay,
   });
 
   @override
@@ -25,11 +27,14 @@ class AudioPlayRow extends StatelessWidget {
       spacing: 4,
       children: [
         TextButton.icon(
-          onPressed: () => controller.speakMessage(
-            messageId: messageId,
-            text: text,
-            slow: false,
-          ),
+          onPressed: () {
+            onPlay?.call();
+            controller.speakMessage(
+              messageId: messageId,
+              text: text,
+              slow: false,
+            );
+          },
           icon: Icon(
             isNormal ? Icons.stop_rounded : Icons.volume_up_rounded,
             size: 18,
@@ -37,11 +42,14 @@ class AudioPlayRow extends StatelessWidget {
           label: Text(isNormal ? 'Stop' : 'Listen'),
         ),
         TextButton.icon(
-          onPressed: () => controller.speakMessage(
-            messageId: messageId,
-            text: text,
-            slow: true,
-          ),
+          onPressed: () {
+            onPlay?.call();
+            controller.speakMessage(
+              messageId: messageId,
+              text: text,
+              slow: true,
+            );
+          },
           icon: Icon(
             isSlow ? Icons.stop_rounded : Icons.slow_motion_video_rounded,
             size: 18,

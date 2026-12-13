@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../core/motion.dart';
 import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
+import '../widgets/audio_play_row.dart';
 import '../widgets/proficiency_chip_bar.dart';
 import '../widgets/state_view.dart';
 import 'settings_screen.dart';
@@ -539,10 +540,6 @@ class _LessonItemCard extends StatelessWidget {
     final controller = context.watch<TutorController>();
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isNormal =
-        controller.activeSpeakingId == id && !controller.isSlowSpeaking;
-    final isSlow =
-        controller.activeSpeakingId == id && controller.isSlowSpeaking;
     final saved = controller.isPhraseSaved(item.nativeScript);
 
     return Card(
@@ -605,46 +602,19 @@ class _LessonItemCard extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                TextButton.icon(
-                  onPressed: () {
-                    onPracticed?.call();
-                    controller.speakMessage(
-                      messageId: id,
-                      text: item.nativeScript,
-                      slow: false,
-                    );
-                  },
-                  icon: Icon(
-                    isNormal ? Icons.stop_rounded : Icons.volume_up_rounded,
-                    size: 18,
+                Expanded(
+                  child: AudioPlayRow(
+                    messageId: id,
+                    text: item.nativeScript,
+                    onPlay: onPracticed,
                   ),
-                  label: Text(isNormal ? 'Stop' : 'Listen'),
                 ),
-                TextButton.icon(
-                  onPressed: () {
-                    onPracticed?.call();
-                    controller.speakMessage(
-                      messageId: id,
-                      text: item.nativeScript,
-                      slow: true,
-                    );
-                  },
-                  icon: Icon(
-                    isSlow
-                        ? Icons.stop_rounded
-                        : Icons.slow_motion_video_rounded,
-                    size: 18,
-                  ),
-                  label: Text(isSlow ? 'Stop' : '0.75x Slow'),
-                ),
-                if (practiced) ...[
-                  const Spacer(),
+                if (practiced)
                   Icon(
                     Icons.check_circle_rounded,
                     size: 18,
                     color: Colors.green.shade600,
                   ),
-                ],
               ],
             ),
           ],
