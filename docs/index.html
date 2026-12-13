@@ -16,9 +16,11 @@
       --bg: #FAF9F6;
       --card: #FFFFFF;
       --text: #161B22;
-      --muted: #5A6577;
+      --muted: #525E70;
       --border: #E5E7EB;
       --pill-bg: #EEF2F8;
+      --warn-bg: #FFF7E6;
+      --warn-border: #F2C97D;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -27,12 +29,15 @@
         --bg: #121417;
         --card: #1C1F24;
         --text: #F0F3F7;
-        --muted: #A0AAB8;
+        --muted: #A4AEBC;
         --border: #2C313A;
         --pill-bg: #232A35;
+        --warn-bg: #2A2316;
+        --warn-border: #6B5325;
       }
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
@@ -40,14 +45,32 @@
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
     }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 8px;
+      background: #1E3A5F;
+      color: #FFFFFF;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      z-index: 100;
+    }
+    .skip-link:focus { left: 16px; }
+    a:focus-visible, button:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--saffron);
+      outline-offset: 2px;
+    }
     .container {
       max-width: 980px;
       margin: 0 auto;
       padding: 0 20px;
     }
     header {
-      padding: 20px 0;
+      padding: 18px 0;
       display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
       align-items: center;
       justify-content: space-between;
       border-bottom: 1px solid var(--border);
@@ -68,6 +91,7 @@
     }
     .nav-links {
       display: flex;
+      flex-wrap: wrap;
       gap: 18px;
       align-items: center;
     }
@@ -79,8 +103,18 @@
     }
     .nav-links a:hover { color: var(--navy); }
 
+    .device-notice {
+      display: none;
+      margin-top: 18px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      font-size: 0.9rem;
+    }
+
     .hero {
-      padding: 56px 0 40px;
+      padding: 48px 0 36px;
       text-align: center;
     }
     .version-badge {
@@ -88,30 +122,30 @@
       background: var(--pill-bg);
       color: var(--navy);
       font-weight: 700;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       padding: 6px 14px;
       border-radius: 999px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     .hero h1 {
-      font-size: clamp(2rem, 4.5vw, 3rem);
+      font-size: clamp(1.95rem, 4.5vw, 2.95rem);
       font-weight: 800;
       letter-spacing: -0.03em;
       line-height: 1.15;
       margin-bottom: 16px;
     }
     .hero p {
-      max-width: 640px;
-      margin: 0 auto 24px;
+      max-width: 650px;
+      margin: 0 auto 22px;
       color: var(--muted);
-      font-size: 1.08rem;
+      font-size: 1.05rem;
     }
     .lang-pills {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       gap: 8px;
-      margin-bottom: 28px;
+      margin-bottom: 26px;
     }
     .lang-pill {
       background: var(--card);
@@ -130,14 +164,17 @@
     .btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
-      padding: 13px 24px;
+      min-height: 48px;
+      padding: 12px 24px;
       border-radius: 12px;
       font-weight: 700;
       font-size: 0.98rem;
       text-decoration: none;
       transition: transform 0.15s ease, opacity 0.15s ease;
     }
+    .btn:hover { opacity: 0.92; }
     .btn:active { transform: scale(0.98); }
     .btn-primary {
       background: #1E3A5F;
@@ -148,24 +185,28 @@
       color: var(--text);
       border: 1px solid var(--border);
     }
+    .btn-disabled {
+      background: var(--pill-bg);
+      color: var(--muted);
+      cursor: not-allowed;
+      pointer-events: none;
+    }
     .platform-note {
       margin-top: 12px;
-      font-size: 0.84rem;
+      font-size: 0.86rem;
       color: var(--muted);
     }
 
-    section {
-      padding: 38px 0;
-    }
+    section { padding: 34px 0; }
     section h2 {
-      font-size: 1.55rem;
+      font-size: 1.5rem;
       font-weight: 800;
       margin-bottom: 8px;
       letter-spacing: -0.02em;
     }
     .section-sub {
       color: var(--muted);
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
     .grid {
       display: grid;
@@ -183,10 +224,16 @@
       font-weight: 700;
       margin-bottom: 6px;
     }
-    .card p {
+    .card p, .card li {
       color: var(--muted);
       font-size: 0.92rem;
     }
+    .req-list {
+      list-style: disc;
+      padding-left: 18px;
+      margin: 10px 0 16px;
+    }
+    .req-list li { margin-bottom: 4px; }
     .step-num {
       display: inline-flex;
       align-items: center;
@@ -199,6 +246,23 @@
       font-weight: 800;
       font-size: 0.85rem;
       margin-bottom: 10px;
+    }
+    details.faq-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+    }
+    details.faq-item summary {
+      font-weight: 700;
+      cursor: pointer;
+      list-style-position: inside;
+    }
+    details.faq-item p {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.92rem;
     }
     .privacy-box {
       background: var(--pill-bg);
@@ -226,30 +290,40 @@
       text-decoration: none;
       font-weight: 600;
     }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .btn { transition: none; }
+      .btn:active { transform: none; }
+    }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <div class="container">
     <header>
       <a class="brand" href="#">
-        <img src="app_icon.png" alt="BhasaVyas Icon" />
+        <img src="app_icon.png" alt="BhasaVyas App Icon" />
         <span>BhasaVyas</span>
       </a>
-      <nav class="nav-links">
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#downloads">Download</a>
         <a href="#features">Features</a>
         <a href="#setup">Setup</a>
+        <a href="#faq">FAQ</a>
         <a href="https://github.com/DhigveerrajuG/BhasaVyas" target="_blank" rel="noopener">GitHub</a>
       </nav>
     </header>
 
-    <main>
+    <div id="device-notice" class="device-notice" role="status" aria-live="polite"></div>
+
+    <main id="main">
       <section class="hero">
-        <div class="version-badge" id="version-badge">Android APK • Latest Release</div>
+        <div class="version-badge" id="version-badge" aria-live="polite">Android APK • Latest Release</div>
         <h1>Speak Everyday Indian Languages with Confidence</h1>
         <p>
           An interactive AI voice &amp; text tutor for spoken Kannada, Hindi, Tamil, Malayalam, and Telugu—with clear 3-line phrase cards, slow playback, city roleplays, and offline survival phrases.
         </p>
-        <div class="lang-pills">
+        <div class="lang-pills" aria-label="Supported languages">
           <span class="lang-pill">ಕನ್ನಡ • Kannada</span>
           <span class="lang-pill">हिन्दी • Hindi</span>
           <span class="lang-pill">தமிழ் • Tamil</span>
@@ -260,11 +334,39 @@
           <a class="btn btn-primary" id="download-btn" href="https://github.com/DhigveerrajuG/BhasaVyas/releases/download/latest/app-release.apk">
             Download Android APK
           </a>
-          <a class="btn btn-secondary" href="https://github.com/DhigveerrajuG/BhasaVyas/releases" target="_blank" rel="noopener">
-            View All Releases
+          <a class="btn btn-secondary" id="release-notes-btn" href="https://github.com/DhigveerrajuG/BhasaVyas/releases/latest" target="_blank" rel="noopener">
+            Release Notes
           </a>
         </div>
-        <p class="platform-note">Android 6.0+ • Free &amp; Open Source (MIT) • Hosted via GitHub Releases</p>
+        <p class="platform-note" id="apk-meta">Android 6.0+ (API 23) • Signed APK via Official GitHub Releases</p>
+      </section>
+
+      <section id="downloads">
+        <h2>Platforms &amp; System Requirements</h2>
+        <p class="section-sub">Official builds are distributed directly from GitHub Releases.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>Android (Available Now)</h3>
+            <ul class="req-list">
+              <li><strong>OS:</strong> Android 6.0 Marshmallow (API 23) or higher</li>
+              <li><strong>Permissions:</strong> Internet &amp; Microphone (for Tap-to-Speak)</li>
+              <li><strong>Voice Data:</strong> Google Speech Services for local TTS/STT</li>
+            </ul>
+            <a class="btn btn-primary" id="android-card-btn" href="https://github.com/DhigveerrajuG/BhasaVyas/releases/download/latest/app-release.apk">
+              Download APK
+            </a>
+          </div>
+          <div class="card">
+            <h3>iOS (Coming Later)</h3>
+            <ul class="req-list">
+              <li>iOS source configuration exists, but no App Store or IPA build is published yet.</li>
+              <li>On iPhone/iPad? Follow progress or request an iOS build on GitHub Issues.</li>
+            </ul>
+            <a class="btn btn-secondary" href="https://github.com/DhigveerrajuG/BhasaVyas/issues" target="_blank" rel="noopener">
+              Request iOS Build
+            </a>
+          </div>
+        </div>
       </section>
 
       <section id="features">
@@ -320,6 +422,23 @@
         </div>
       </section>
 
+      <section id="faq">
+        <h2>Frequently Asked Questions</h2>
+        <p class="section-sub">Quick answers for installation and voice setup.</p>
+        <details class="faq-item">
+          <summary>Why does Android ask to allow "Install unknown apps"?</summary>
+          <p>Because BhasaVyas is distributed directly from GitHub Releases rather than the Google Play Store, Android asks you to approve the APK installer once. Every release is signed with the same release certificate so future updates install cleanly over your existing app.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What if voice playback is silent for Kannada, Tamil, or Telugu?</summary>
+          <p>Open Android <em>Settings → System → Languages &amp; input → Text-to-speech output → Google Speech Services → Install voice data</em> and make sure the language pack you are practicing is downloaded.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I use BhasaVyas without an API key?</summary>
+          <p>Yes. During Onboarding, tap <strong>Skip for now</strong> to browse the built-in Offline Survival Phrases and Flashcard Review for all 5 languages. A Gemini API key is only needed for live AI chat, roleplays, and daily lesson generation.</p>
+        </details>
+      </section>
+
       <section>
         <div class="privacy-box">
           <div>
@@ -338,23 +457,50 @@
       <span>
         <a href="https://github.com/DhigveerrajuG/BhasaVyas/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
         &nbsp;•&nbsp;
+        <a href="https://github.com/DhigveerrajuG/BhasaVyas/releases" target="_blank" rel="noopener">All Releases</a>
+        &nbsp;•&nbsp;
         <a href="https://github.com/DhigveerrajuG/BhasaVyas" target="_blank" rel="noopener">Source Code</a>
       </span>
     </footer>
   </div>
 
   <script>
-    fetch('https://api.github.com/repos/DhigveerrajuG/BhasaVyas/releases/latest')
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (!data || !data.tag_name) return;
-        document.getElementById('version-badge').textContent = 'Android APK • ' + data.tag_name;
-        const apk = (data.assets || []).find(a => a.name && a.name.endsWith('.apk'));
-        if (apk && apk.browser_download_url) {
-          document.getElementById('download-btn').href = apk.browser_download_url;
-        }
-      })
-      .catch(() => {});
+    (function () {
+      var ua = navigator.userAgent || '';
+      var notice = document.getElementById('device-notice');
+      if (/iPhone|iPad|iPod/i.test(ua)) {
+        notice.style.display = 'block';
+        notice.textContent = 'You are viewing this page on iOS. BhasaVyas currently supports Android 6.0+ only—an iOS build is not yet published.';
+      } else if (!/Android/i.test(ua)) {
+        notice.style.display = 'block';
+        notice.textContent = 'You are on a desktop/non-Android device. Download the APK below to transfer it to your Android phone, or open this page directly on Android.';
+      }
+
+      fetch('https://api.github.com/repos/DhigveerrajuG/BhasaVyas/releases/latest')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data || !data.tag_name) return;
+          var badge = document.getElementById('version-badge');
+          var meta = document.getElementById('apk-meta');
+          var dlBtn = document.getElementById('download-btn');
+          var cardBtn = document.getElementById('android-card-btn');
+          var notesBtn = document.getElementById('release-notes-btn');
+
+          badge.textContent = 'Android APK • ' + data.tag_name;
+          if (data.html_url) notesBtn.href = data.html_url;
+
+          var apk = (data.assets || []).find(function (a) {
+            return a.name && a.name.endsWith('.apk');
+          });
+          if (apk && apk.browser_download_url) {
+            dlBtn.href = apk.browser_download_url;
+            cardBtn.href = apk.browser_download_url;
+            var mb = apk.size ? (apk.size / (1024 * 1024)).toFixed(1) + ' MB' : 'APK';
+            meta.textContent = 'Android 6.0+ (API 23) • ' + apk.name + ' (' + mb + ') • Official GitHub Release';
+          }
+        })
+        .catch(function () {});
+    })();
   </script>
 </body>
 </html>
