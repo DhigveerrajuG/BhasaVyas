@@ -130,8 +130,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       String? apkUrl;
       for (final asset in assets) {
         final map = asset as Map<String, dynamic>;
-        if ((map['name'] ?? '').toString().endsWith('.apk')) {
-          apkUrl = map['browser_download_url']?.toString();
+        final name = (map['name'] ?? '').toString();
+        final url = (map['browser_download_url'] ?? '').toString();
+        if (name.endsWith('.apk') &&
+            url.startsWith('https://github.com/DhigveerrajuG/BhasaVyas/')) {
+          apkUrl = url;
           break;
         }
       }
@@ -153,9 +156,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _downloadLatestApk() async {
     final url = _latestApkUrl;
-    if (url == null) return;
+    if (url == null ||
+        !url.startsWith('https://github.com/DhigveerrajuG/BhasaVyas/')) {
+      return;
+    }
     final uri = Uri.parse(url);
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    final launched =
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open download link.')),
+      );
+    }
   }
 
   @override
