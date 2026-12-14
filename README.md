@@ -2,7 +2,7 @@
 
 [![Build Android APK](https://github.com/DhigveerrajuG/BhasaVyas/actions/workflows/android-apk.yml/badge.svg)](https://github.com/DhigveerrajuG/BhasaVyas/actions/workflows/android-apk.yml)
 [![Latest Release](https://img.shields.io/github/v/release/DhigveerrajuG/BhasaVyas?label=Android%20APK)](https://github.com/DhigveerrajuG/BhasaVyas/releases/tag/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: All Rights Reserved](https://img.shields.io/badge/License-All%20Rights%20Reserved-navy.svg)](LICENSE)
 
 **BhasaVyas** is a cross-platform Flutter mobile app powered by **Google Gemini** that acts exclusively as an interactive voice and text tutor for spoken **Kannada (`ಕನ್ನಡ`)**, **Hindi (`हिन्दी`)**, **Tamil (`தமிழ்`)**, **Malayalam (`മലയാളം`)**, and **Telugu (`తెలుగు`)**.
 
@@ -79,4 +79,4 @@ lib/
 
 ## License
 
-Licensed under the [MIT License](LICENSE).
+Copyright (c) 2026 Dhigveerraju G. All rights reserved. See [LICENSE](LICENSE).

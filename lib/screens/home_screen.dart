@@ -16,8 +16,29 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      context.read<TutorController>().pauseAudioOnBackground();
+    }
+  }
 
   void _navigateToTab(int idx) {
     setState(() => _selectedIndex = idx);
@@ -84,7 +105,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final controller = context.watch<TutorController>();
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
+    return PopScope(
+      canPop: _selectedIndex == 0 && !controller.isListening,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (controller.isListening) {
+          controller.cancelListening();
+          return;
+        }
+        if (_selectedIndex != 0) {
+          _navigateToTab(0);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
         title: Row(
@@ -141,17 +174,54 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: AnimatedSwitcher(
-        duration: MotionSpec.duration(context, const Duration(milliseconds: 200)),
-        child: KeyedSubtree(
-          key: ValueKey(_selectedIndex),
-          child: switch (_selectedIndex) {
-            0 => TodayTab(onNavigateTab: _navigateToTab),
-            1 => const ChatTab(),
-            2 => const PracticeTab(),
-            _ => const SavedPhrasesScreen(),
-          },
-        ),
+      body: Column(
+        children: [
+          if (controller.isOffline)
+            Material(
+              color: colorScheme.tertiaryContainer.withValues(alpha: 0.7),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.wifi_off_rounded,
+                      size: 16,
+                      color: colorScheme.onTertiaryContainer,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Offline — AI tutor paused. Offline Phrasebook is ready.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onTertiaryContainer,
+                            ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _navigateToTab(3),
+                      child: const Text('Phrasebook'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: MotionSpec.duration(
+                  context, const Duration(milliseconds: 200)),
+              child: KeyedSubtree(
+                key: ValueKey(_selectedIndex),
+                child: switch (_selectedIndex) {
+                  0 => TodayTab(onNavigateTab: _navigateToTab),
+                  1 => const ChatTab(),
+                  2 => const PracticeTab(),
+                  _ => const SavedPhrasesScreen(),
+                },
+              ),
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
@@ -178,6 +248,7 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Phrasebook',
           ),
         ],
+      ),
       ),
     );
   }

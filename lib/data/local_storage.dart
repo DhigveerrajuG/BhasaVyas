@@ -1,9 +1,19 @@
 import 'dart:convert';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/tutor_types.dart';
 
-/// Encapsulates all local SharedPreferences persistence for BhasaVyas.
+/// Encapsulates all local persistence for BhasaVyas, storing the Gemini API key
+/// in encrypted platform storage (Android Keystore / iOS Keychain).
 class LocalStorage {
+  final FlutterSecureStorage _secureStorage;
+
+  LocalStorage({FlutterSecureStorage? secureStorage})
+      : _secureStorage = secureStorage ??
+            const FlutterSecureStorage(
+              aOptions: AndroidOptions(encryptedSharedPreferences: true),
+            );
   static const _kApiKey = 'gemini_api_key';
   static const _kLanguage = 'tutor_language';
   static const _kLevel = 'proficiency_level';
@@ -25,11 +35,40 @@ class LocalStorage {
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
-  Future<String> getApiKey() async =>
-      (await _prefs).getString(_kApiKey) ?? '';
+  Future<String> getApiKey() async {
+    try {
+      final secure = await _secureStorage.read(key: _kApiKey);
+      if (secure != null && secure.isNotEmpty) return secure;
 
-  Future<void> setApiKey(String value) async =>
-      (await _prefs).setString(_kApiKey, value);
+      final prefs = await _prefs;
+      final legacy = prefs.getString(_kApiKey) ?? '';
+      if (legacy.isNotEmpty) {
+        await _secureStorage.write(key: _kApiKey, value: legacy);
+        await prefs.remove(_kApiKey);
+      }
+      return legacy;
+    } on MissingPluginException {
+      return (await _prefs).getString(_kApiKey) ?? '';
+    }
+  }
+
+  Future<void> setApiKey(String value) async {
+    final trimmed = value.trim();
+    try {
+      if (trimmed.isEmpty) {
+        await _secureStorage.delete(key: _kApiKey);
+      } else {
+        await _secureStorage.write(key: _kApiKey, value: trimmed);
+      }
+      await (await _prefs).remove(_kApiKey);
+    } on MissingPluginException {
+      if (trimmed.isEmpty) {
+        await (await _prefs).remove(_kApiKey);
+      } else {
+        await (await _prefs).setString(_kApiKey, trimmed);
+      }
+    }
+  }
 
   Future<TutorLanguage> getLanguage() async {
     final name = (await _prefs).getString(_kLanguage);

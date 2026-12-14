@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../core/motion.dart';
 import '../models/tutor_types.dart';
 import '../state/tutor_controller.dart';
+import 'terms_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -279,6 +280,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         TextButton(
           onPressed: _verifying ? null : controller.completeOnboarding,
           child: const Text('Skip for now (Explore Offline Phrasebook)'),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: () {
+            Navigator.of(context).push(
+              MotionSpec.slideFadeRoute(const TermsScreen()),
+            );
+          },
+          icon: const Icon(Icons.gavel_rounded, size: 16),
+          label: const Text('Google Gemini Terms, Privacy & Precautions'),
         ),
       ],
     );
