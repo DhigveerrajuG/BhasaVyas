@@ -112,18 +112,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
       var uri = Uri.parse(
         'https://api.github.com/repos/DhigveerrajuG/BhasaVyas/releases/latest',
       );
-      var resp = await http.get(
-        uri,
-        headers: {'Accept': 'application/vnd.github+json'},
-      );
+      var resp = await http
+          .get(
+            uri,
+            headers: {'Accept': 'application/vnd.github+json'},
+          )
+          .timeout(const Duration(seconds: 10));
       if (resp.statusCode != 200) {
         uri = Uri.parse(
           'https://api.github.com/repos/DhigveerrajuG/BhasaVyas/releases/tags/latest',
         );
-        resp = await http.get(
-          uri,
-          headers: {'Accept': 'application/vnd.github+json'},
-        );
+        resp = await http
+            .get(
+              uri,
+              headers: {'Accept': 'application/vnd.github+json'},
+            )
+            .timeout(const Duration(seconds: 10));
       }
       if (resp.statusCode != 200) {
         setState(() {
