@@ -2,6 +2,13 @@
 
 All notable updates to **BhasaVyas** from initial release to the latest build.
 
+## [3.2.0] — Android Lifecycle Hardening, Encrypted Key Storage, Terms & Split Builds
+- **Encrypted API Key Storage:** Migrated `gemini_api_key` from plain `SharedPreferences` to `flutter_secure_storage` (Android Keystore / iOS Keychain) with automatic 1-time upgrade migration.
+- **Android Native Polish:** Added `AppLifecycleState` audio pause/stop on background/calls, `PopScope` back-button tab navigation, proactive `connectivity_plus` offline banner, and OEM battery optimization helper in Settings.
+- **Terms, Privacy & Precautions:** Added `TermsScreen` in-app and Precautions/Terms section on `https://bhasavyas.vercel.app/` covering Google Gemini AI Terms, official downloads, data safety, pronunciation disclaimer, and voice packs.
+- **Split-ABI APKs & Play Store AAB:** Updated CI releases to publish `arm64-v8a`, `armeabi-v7a`, universal APK, and `.aab` bundle.
+- **License:** Updated to proprietary `Copyright (c) 2026 Dhigveerraju G. All rights reserved.`
+
 ## [3.1.0] — Adaptive AI, Spaced Repetition & Purposeful Motion
 - **Adaptive Spaced-Repetition Flashcards:** SM-2 light scheduling on `SavedPhrase` with swipeable cards (swipe right for *Got It*, left for *Practice Again*) and "Due Today" prompts on the **Today** tab.
 - **Personalized Daily Lessons:** Feeds recent weak pronunciation tips and practiced roleplay scenarios into Daily Lesson generation.

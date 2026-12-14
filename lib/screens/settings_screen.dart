@@ -4,7 +4,9 @@ import 'package:http/http.dart' as http;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../core/motion.dart';
 import '../state/tutor_controller.dart';
+import 'terms_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -27,6 +29,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String? _updateStatus;
   String? _latestApkUrl;
   PermissionStatus? _micStatus;
+  PermissionStatus? _batteryStatus;
 
   @override
   void initState() {
@@ -46,7 +49,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _refreshMicStatus() async {
     final status =
         await context.read<TutorController>().speech.checkMicrophonePermission();
-    if (mounted) setState(() => _micStatus = status);
+    final battery = await Permission.ignoreBatteryOptimizations.status;
+    if (mounted) {
+      setState(() {
+        _micStatus = status;
+        _batteryStatus = battery;
+      });
+    }
   }
 
   Future<void> _saveAndTestKey() async {
@@ -359,7 +368,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               }
             },
           ),
-          if (controller.reminderEnabled)
+          if (controller.reminderEnabled) ...[
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.schedule_rounded),
@@ -389,6 +398,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: const Text('Change'),
               ),
             ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.battery_saver_rounded),
+              title: const Text('Unrestricted Battery (OEM Fix)'),
+              subtitle: Text(
+                _batteryStatus?.isGranted == true
+                    ? 'Allowed — reminders stay on time'
+                    : 'Recommended on Xiaomi/OnePlus/Vivo/Oppo so reminders are not delayed',
+              ),
+              trailing: TextButton(
+                onPressed: () async {
+                  await Permission.ignoreBatteryOptimizations.request();
+                  await _refreshMicStatus();
+                },
+                child: Text(
+                  _batteryStatus?.isGranted == true ? 'Allowed' : 'Allow',
+                ),
+              ),
+            ),
+          ],
           const Divider(height: 36),
           Text(
             'Conversation',
@@ -445,6 +474,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
               label: const Text('Download Latest APK'),
             ),
           ],
+          const Divider(height: 36),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.gavel_rounded),
+            title: const Text('Terms, Privacy & Precautions'),
+            subtitle: const Text(
+              'Google Gemini AI terms, data safety & copyright',
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () {
+              Navigator.of(context).push(
+                MotionSpec.slideFadeRoute(const TermsScreen()),
+              );
+            },
+          ),
         ],
       ),
     );

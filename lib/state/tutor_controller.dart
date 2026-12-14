@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import '../data/local_storage.dart';
 import '../models/tutor_types.dart';
 import '../services/gemini_service.dart';
@@ -60,6 +63,8 @@ class TutorController extends ChangeNotifier {
 
   bool _isSending = false;
   bool _isListening = false;
+  bool _isOffline = false;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   double _soundLevel = 0.0;
   String _liveTranscript = '';
   String? _activeSpeakingId;
@@ -109,6 +114,7 @@ class TutorController extends ChangeNotifier {
 
   bool get isSending => _isSending;
   bool get isListening => _isListening;
+  bool get isOffline => _isOffline;
   double get soundLevel => _soundLevel;
   String get liveTranscript => _liveTranscript;
   String? get activeSpeakingId => _activeSpeakingId;
@@ -153,6 +159,38 @@ class TutorController extends ChangeNotifier {
 
     _seedWelcomeMessage();
     await _loadCachedDailyLesson();
+    await _initConnectivity();
+    notifyListeners();
+  }
+
+  Future<void> _initConnectivity() async {
+    try {
+      final connectivity = Connectivity();
+      final current = await connectivity.checkConnectivity();
+      _isOffline = current.every((r) => r == ConnectivityResult.none);
+      _connectivitySub = connectivity.onConnectivityChanged.listen((results) {
+        final offline = results.every((r) => r == ConnectivityResult.none);
+        if (offline != _isOffline) {
+          _isOffline = offline;
+          notifyListeners();
+        }
+      });
+    } on MissingPluginException {
+      _isOffline = false;
+    } catch (_) {}
+  }
+
+  Future<void> pauseAudioOnBackground() async {
+    if (_activeSpeakingId != null) {
+      await speech.stopSpeaking();
+      _activeSpeakingId = null;
+    }
+    if (_isListening) {
+      await speech.cancelListening();
+      _isListening = false;
+      _soundLevel = 0.0;
+      _liveTranscript = '';
+    }
     notifyListeners();
   }
 
@@ -769,6 +807,7 @@ $openMeaning''',
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     speech.dispose();
     super.dispose();
   }
