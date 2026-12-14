@@ -41,11 +41,13 @@ class GeminiService {
         'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
       );
       for (var attempt = 0; attempt < 2; attempt++) {
-        final response = await http.post(
-          url,
-          headers: headers,
-          body: encodedBody,
-        );
+        final response = await http
+            .post(
+              url,
+              headers: headers,
+              body: encodedBody,
+            )
+            .timeout(const Duration(seconds: 30));
 
         if (response.statusCode == 200) {
           return response;
