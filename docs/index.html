@@ -417,7 +417,6 @@
             Release Notes
           </a>
         </div>
-        <p class="platform-note" id="apk-meta">Android 6.0+ (API 23) • Signed APK via Official GitHub Releases</p>
       </section>
 
       <section id="downloads">
@@ -607,7 +606,6 @@
         .then(function (data) {
           if (!data || !data.tag_name) return;
           var badge = document.getElementById('version-badge');
-          var meta = document.getElementById('apk-meta');
           var dlBtn = document.getElementById('download-btn');
           var cardBtn = document.getElementById('android-card-btn');
           var notesBtn = document.getElementById('release-notes-btn');
@@ -617,15 +615,17 @@
             notesBtn.href = data.html_url;
           }
 
-          var apk = (data.assets || []).find(function (a) {
+          var assets = data.assets || [];
+          var apk = assets.find(function (a) {
+            return a.name && a.name.indexOf('BhasaVyas-') === 0 && a.name.endsWith('.apk') &&
+              a.browser_download_url && a.browser_download_url.indexOf(trustedPrefix) === 0;
+          }) || assets.find(function (a) {
             return a.name && a.name.endsWith('.apk') &&
               a.browser_download_url && a.browser_download_url.indexOf(trustedPrefix) === 0;
           });
           if (apk) {
             dlBtn.href = apk.browser_download_url;
             cardBtn.href = apk.browser_download_url;
-            var mb = apk.size ? (apk.size / (1024 * 1024)).toFixed(1) + ' MB' : 'APK';
-            meta.textContent = 'Android 6.0+ (API 23) • ' + apk.name + ' (' + mb + ') • Official GitHub Release';
           }
         })
         .catch(function () {});
