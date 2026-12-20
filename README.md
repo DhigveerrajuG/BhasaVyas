@@ -40,7 +40,7 @@
 
 ## Build From Source
 
-> Requires [Flutter SDK](https://docs.flutter.dev/get-started/install) (3.3+ Dart) and Android Studio / Xcode.
+> Requires [Flutter SDK](https://docs.flutter.dev/get-started/install) (Flutter 3.47+ / Dart 3.13+) and Android Studio / Xcode.
 
 ```bash
 git clone https://github.com/DhigveerrajuG/BhasaVyas.git

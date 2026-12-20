@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/motion.dart';
 
 /// Unified, accessible view for Empty, Error, and Success states.

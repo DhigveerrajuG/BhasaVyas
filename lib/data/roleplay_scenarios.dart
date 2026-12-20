@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/tutor_types.dart';
 
 /// Returns the 7 everyday roleplay scenarios adapted to the selected [language]'s region.

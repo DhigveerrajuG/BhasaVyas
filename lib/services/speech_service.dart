@@ -121,10 +121,10 @@ class SpeechService {
 
     final effectiveLocale = _resolveLocale(localeId);
     await _stt.listen(
-      localeId: effectiveLocale,
-      listenFor: const Duration(seconds: 30),
-      pauseFor: const Duration(seconds: 3),
       listenOptions: SpeechListenOptions(
+        localeId: effectiveLocale,
+        listenFor: const Duration(seconds: 30),
+        pauseFor: const Duration(seconds: 3),
         listenMode: ListenMode.dictation,
         partialResults: true,
         cancelOnError: false,
