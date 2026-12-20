@@ -1,9 +1,18 @@
 import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/tutor_types.dart';
 
-/// Encapsulates all local SharedPreferences persistence for BhasaVyas.
+/// Encapsulates all local persistence for BhasaVyas.
+///
+/// Non-sensitive preferences stay in SharedPreferences. The Gemini API
+/// key is sensitive, so it lives in [FlutterSecureStorage] (Android
+/// Keystore / iOS Keychain) instead of plain SharedPreferences.
 class LocalStorage {
+  LocalStorage({FlutterSecureStorage? secureStorage})
+      : _secureStorage = secureStorage ?? const FlutterSecureStorage();
+
+  final FlutterSecureStorage _secureStorage;
   static const _kApiKey = 'gemini_api_key';
   static const _kLanguage = 'tutor_language';
   static const _kLevel = 'proficiency_level';
@@ -25,11 +34,89 @@ class LocalStorage {
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
-  Future<String> getApiKey() async =>
-      (await _prefs).getString(_kApiKey) ?? '';
+  /// Returns the Gemini API key from secure storage.
+  ///
+  /// Performs the one-time migration for users upgrading from versions
+  /// that stored the key in SharedPreferences: a legacy plain-text key
+  /// is copied into secure storage and then removed from
+  /// SharedPreferences. If the copy fails, the legacy value is kept (and
+  /// returned) so the key is not lost, and migration is retried on the
+  /// next launch.
+  Future<String> getApiKey() async {
+    final prefs = await _prefs;
+    final legacyKey = prefs.getString(_kApiKey);
 
-  Future<void> setApiKey(String value) async =>
-      (await _prefs).setString(_kApiKey, value);
+    String? secureKey;
+    try {
+      secureKey = await _secureStorage.read(key: _kApiKey);
+    } catch (_) {
+      // Secure storage unavailable (plugin not registered, platform
+      // error). Fall through to the legacy value below rather than
+      // failing startup.
+    }
+
+    if (secureKey != null && secureKey.isNotEmpty) {
+      if (legacyKey != null) {
+        await prefs.remove(_kApiKey);
+      }
+      return secureKey;
+    }
+
+    final legacy = legacyKey?.trim() ?? '';
+    if (legacy.isEmpty) {
+      if (legacyKey != null) {
+        await prefs.remove(_kApiKey);
+      }
+      return '';
+    }
+
+    try {
+      await _secureStorage.write(key: _kApiKey, value: legacy);
+      await prefs.remove(_kApiKey);
+    } catch (_) {
+      // Keep the legacy copy; migration will be retried next launch.
+    }
+    return legacy;
+  }
+
+  /// Stores the Gemini API key in secure storage.
+  ///
+  /// An empty (or whitespace-only) value clears the key: it is deleted
+  /// from secure storage and any legacy SharedPreferences copy is
+  /// removed.
+  Future<void> setApiKey(String value) async {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      await deleteApiKey();
+      return;
+    }
+    try {
+      await _secureStorage.write(key: _kApiKey, value: trimmed);
+    } catch (_) {
+      // Secure storage unavailable on this platform. Fall back to
+      // SharedPreferences so the key the user just entered is not
+      // silently lost; getApiKey() retries the migration to secure
+      // storage on the next launch.
+      await (await _prefs).setString(_kApiKey, trimmed);
+      return;
+    }
+    await (await _prefs).remove(_kApiKey);
+  }
+
+  /// Deletes the Gemini API key from secure storage and removes any
+  /// legacy plain-text copy from SharedPreferences.
+  Future<void> deleteApiKey() async {
+    try {
+      await _secureStorage.delete(key: _kApiKey);
+    } catch (_) {
+      // Still clear the legacy copy below so no plain-text key remains.
+    }
+    await (await _prefs).remove(_kApiKey);
+  }
+
+  /// Alias for [deleteApiKey], matching the `clear*` naming used for
+  /// other history entries in this class.
+  Future<void> clearApiKey() => deleteApiKey();
 
   Future<TutorLanguage> getLanguage() async {
     final name = (await _prefs).getString(_kLanguage);

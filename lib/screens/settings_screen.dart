@@ -52,15 +52,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _saveAndTestKey() async {
     final controller = context.read<TutorController>();
     final key = _keyController.text.trim();
-    await controller.saveApiKey(key);
 
     if (key.isEmpty) {
-      setState(() {
-        _keyStatusMessage = 'API key cleared.';
-        _keyStatusIsError = false;
-      });
+      // Deletes the key from secure storage (not just the text field).
+      await controller.clearApiKey();
+      if (mounted) {
+        setState(() {
+          _keyStatusMessage = 'API key cleared.';
+          _keyStatusIsError = false;
+        });
+      }
       return;
     }
+
+    await controller.saveApiKey(key);
 
     setState(() {
       _testingKey = true;

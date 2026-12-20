@@ -298,6 +298,13 @@ What is your name?''',
     notifyListeners();
   }
 
+  /// Clears the saved Gemini API key, deleting it from secure storage.
+  Future<void> clearApiKey() async {
+    _apiKey = '';
+    await _storage.deleteApiKey();
+    notifyListeners();
+  }
+
   Future<void> setSelectedModel(String model) async {
     if (!availableModels.contains(model) || _selectedModel == model) return;
     _selectedModel = model;
