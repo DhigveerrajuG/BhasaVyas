@@ -15,6 +15,10 @@ class GeminiResponse {
 }
 
 class GeminiService {
+  final http.Client? _client;
+
+  GeminiService({http.Client? client}) : _client = client;
+
   static const List<String> _models = [
     'gemini-3.5-flash-lite',
     'gemini-3.8-flash',
@@ -41,13 +45,12 @@ class GeminiService {
         'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent',
       );
       for (var attempt = 0; attempt < 2; attempt++) {
-        final response = await http
-            .post(
-              url,
-              headers: headers,
-              body: encodedBody,
-            )
-            .timeout(const Duration(seconds: 30));
+        final client = _client;
+        final Future<http.Response> request = client != null
+            ? client.post(url, headers: headers, body: encodedBody)
+            : http.post(url, headers: headers, body: encodedBody);
+        final response =
+            await request.timeout(const Duration(seconds: 30));
 
         if (response.statusCode == 200) {
           return response;
