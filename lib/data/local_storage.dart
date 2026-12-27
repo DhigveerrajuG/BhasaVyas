@@ -19,6 +19,7 @@ class LocalStorage {
   static const _kLanguage = 'tutor_language';
   static const _kLevel = 'proficiency_level';
   static const _kAutoSpeak = 'auto_speak_replies';
+  static const _kDefaultSlowTts = 'tts_default_slow';
   static const _kSpeechInputMode = 'speech_input_mode';
   static const _kSelectedModel = 'selected_gemini_model';
   static const _kFreeChatHistory = 'free_chat_history';
@@ -322,6 +323,21 @@ class LocalStorage {
   }) async {
     final key = 'daily_lesson_score_${dateKey}_${language.name}_${level.name}';
     await (await _prefs).setInt(key, score);
+  }
+
+  Future<bool> getDefaultSlowTts() async =>
+      (await _prefs).getBool(_kDefaultSlowTts) ?? false;
+
+  Future<void> setDefaultSlowTts(bool value) async =>
+      (await _prefs).setBool(_kDefaultSlowTts, value);
+
+  Future<void> clearAllData() async {
+    try {
+      await _secureStorage.delete(key: _kApiKey);
+    } on MissingPluginException {
+      // Ignore in test environments without platform secure storage.
+    }
+    await (await _prefs).clear();
   }
 
   List<ChatMessage> _decodeMessages(String? raw) {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -39,6 +40,7 @@ class TutorController extends ChangeNotifier {
   ProficiencyLevel _level = ProficiencyLevel.beginner;
   SpeechInputMode _speechInputMode = SpeechInputMode.targetLanguage;
   bool _autoSpeak = true;
+  bool _defaultSlowTts = false;
   String _apiKey = '';
   String _selectedModel = availableModels.first;
 
@@ -77,6 +79,7 @@ class TutorController extends ChangeNotifier {
   ProficiencyLevel get level => _level;
   SpeechInputMode get speechInputMode => _speechInputMode;
   bool get autoSpeak => _autoSpeak;
+  bool get defaultSlowTts => _defaultSlowTts;
   String get apiKey => _apiKey;
   String get selectedModel => _selectedModel;
   bool get hasApiKey => _apiKey.trim().isNotEmpty;
@@ -137,6 +140,7 @@ class TutorController extends ChangeNotifier {
     _language = await _storage.getLanguage();
     _level = await _storage.getLevel();
     _autoSpeak = await _storage.getAutoSpeak();
+    _defaultSlowTts = await _storage.getDefaultSlowTts();
 
     final savedModel = await _storage.getSelectedModel();
     if (savedModel != null && availableModels.contains(savedModel)) {
@@ -534,6 +538,92 @@ $openMeaning''',
     await _storage.saveFreeChatHistory(_freeChatMessages);
   }
 
+  Future<void> setDefaultSlowTts(bool value) async {
+    _defaultSlowTts = value;
+    notifyListeners();
+    await _storage.setDefaultSlowTts(value);
+  }
+
+  /// Exports learning progress (excluding the API key) as JSON.
+  String exportBackupJson() {
+    return const JsonEncoder.withIndent('  ').convert({
+      'version': 1,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'language': _language.name,
+      'level': _level.name,
+      'streakCount': _streakCount,
+      'lastPracticeDate': _lastPracticeDate,
+      'practiceDates': _practiceDates,
+      'pronunciationScores': _pronunciationScores,
+      'savedPhrases': _savedPhrases.map((p) => p.toJson()).toList(),
+    });
+  }
+
+  /// Restores learning progress from a JSON backup exported by [exportBackupJson].
+  Future<int> importBackupJson(String rawJson) async {
+    final decoded = jsonDecode(rawJson);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Invalid backup format.');
+    }
+    final langName = decoded['language'] as String?;
+    if (langName != null) {
+      _language = TutorLanguage.values.firstWhere(
+        (e) => e.name == langName,
+        orElse: () => _language,
+      );
+      await _storage.setLanguage(_language);
+    }
+    final levelName = decoded['level'] as String?;
+    if (levelName != null) {
+      _level = ProficiencyLevel.values.firstWhere(
+        (e) => e.name == levelName,
+        orElse: () => _level,
+      );
+      await _storage.setLevel(_level);
+    }
+    final phrasesRaw = decoded['savedPhrases'];
+    var restoredCount = 0;
+    if (phrasesRaw is List) {
+      final existingIds = _savedPhrases.map((p) => p.id).toSet();
+      for (final item in phrasesRaw) {
+        if (item is Map) {
+          final phrase = SavedPhrase.fromJson(Map<String, dynamic>.from(item));
+          if (!existingIds.contains(phrase.id)) {
+            _savedPhrases.add(phrase);
+            existingIds.add(phrase.id);
+            restoredCount++;
+          }
+        }
+      }
+      await _storage.saveSavedPhrases(_savedPhrases);
+    }
+    notifyListeners();
+    return restoredCount;
+  }
+
+  Future<void> deleteAllLocalData() async {
+    await speech.stopSpeaking();
+    await _notifications.cancelDailyReminder();
+    await _storage.clearAllData();
+    _apiKey = '';
+    _freeChatMessages.clear();
+    _roleplayChats.clear();
+    _savedPhrases.clear();
+    _savedRoleplayIds.clear();
+    _streakCount = 0;
+    _lastPracticeDate = null;
+    _practiceDates.clear();
+    _pronunciationScores.clear();
+    _recentWeakTips.clear();
+    _dailyLesson = null;
+    _isTodayLessonCompleted = false;
+    _todayBestQuizScore = null;
+    _defaultSlowTts = false;
+    _reminderEnabled = false;
+    _seedWelcomeMessage();
+    notifyListeners();
+  }
+
   Future<void> sendChatMessage({
     required String text,
     required bool isVoiceMessage,
@@ -602,7 +692,11 @@ $openMeaning''',
       if (_autoSpeak) {
         final toSpeak = (aiMessage.ttsText ?? aiMessage.text).trim();
         if (toSpeak.isNotEmpty) {
-          speakMessage(messageId: aiMessage.id, text: toSpeak, slow: false);
+          speakMessage(
+            messageId: aiMessage.id,
+            text: toSpeak,
+            slow: _defaultSlowTts,
+          );
         }
       }
     } catch (e) {
