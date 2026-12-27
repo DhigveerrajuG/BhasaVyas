@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../data/local_storage.dart';
 import '../models/tutor_types.dart';
+import '../screens/terms_screen.dart';
 import '../services/gemini_service.dart';
 import '../services/notification_service.dart';
 import '../services/speech_service.dart';
@@ -58,6 +59,8 @@ class TutorController extends ChangeNotifier {
   bool _reminderEnabled = false;
   int _reminderHour = 8;
   int _reminderMinute = 30;
+  String? _lastSeenAppVersion;
+  String? _lastSeenTermsRevision;
   bool _isLoadingLesson = false;
   String? _lessonError;
 
@@ -86,6 +89,10 @@ class TutorController extends ChangeNotifier {
   bool get isTodayLessonCompleted => _isTodayLessonCompleted;
   int? get todayBestQuizScore => _todayBestQuizScore;
   bool get hasCompletedOnboarding => _hasCompletedOnboarding;
+  bool get shouldShowUpdateNotice =>
+      _hasCompletedOnboarding &&
+      (_lastSeenAppVersion != TermsScreen.appVersion ||
+          _lastSeenTermsRevision != TermsScreen.currentRevision);
   bool get reminderEnabled => _reminderEnabled;
   int get reminderHour => _reminderHour;
   int get reminderMinute => _reminderMinute;
@@ -156,6 +163,9 @@ class TutorController extends ChangeNotifier {
     final (rHour, rMin) = await _storage.getReminderTime();
     _reminderHour = rHour;
     _reminderMinute = rMin;
+    final (seenVer, seenTerms) = await _storage.getLastSeenNotice();
+    _lastSeenAppVersion = seenVer;
+    _lastSeenTermsRevision = seenTerms;
 
     _seedWelcomeMessage();
     await _loadCachedDailyLesson();
@@ -196,8 +206,18 @@ class TutorController extends ChangeNotifier {
 
   Future<void> completeOnboarding() async {
     _hasCompletedOnboarding = true;
-    notifyListeners();
+    await markUpdateNoticeSeen();
     await _storage.setOnboardingCompleted(true);
+  }
+
+  Future<void> markUpdateNoticeSeen() async {
+    _lastSeenAppVersion = TermsScreen.appVersion;
+    _lastSeenTermsRevision = TermsScreen.currentRevision;
+    notifyListeners();
+    await _storage.saveLastSeenNotice(
+      appVersion: TermsScreen.appVersion,
+      termsRevision: TermsScreen.currentRevision,
+    );
   }
 
   Future<bool> setReminderEnabled(bool enabled) async {

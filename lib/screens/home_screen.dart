@@ -7,6 +7,7 @@ import 'chat_tab.dart';
 import 'practice_tab.dart';
 import 'saved_phrases_screen.dart';
 import 'settings_screen.dart';
+import 'terms_screen.dart';
 import 'today_tab.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -23,6 +24,57 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeShowUpdateNotice();
+    });
+  }
+
+  Future<void> _maybeShowUpdateNotice() async {
+    if (!mounted) return;
+    final controller = context.read<TutorController>();
+    if (!controller.shouldShowUpdateNotice) return;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(
+          Icons.campaign_rounded,
+          color: Theme.of(ctx).colorScheme.primary,
+          size: 32,
+        ),
+        title: const Text('App & Terms Notice (v${TermsScreen.appVersion})'),
+        content: const SingleChildScrollView(
+          child: Text(
+            'Welcome to the latest update of BhasaVyas!\n\n'
+            'Important reminders & updated terms:\n'
+            '• Google Gemini AI: Your prompts & voice transcripts are sent to Google’s Gemini API using your personal key under Google’s Terms & Privacy Policy.\n'
+            '• Official Sources Only: Download updates exclusively from bhasavyas.vercel.app or official GitHub Releases.\n'
+            '• Local Data Safety: Your API key is encrypted on-device, and uninstalling removes local progress.\n'
+            '• Voice & Scoring: Pronunciation scores (1–10) are for practice guidance; regional voices require Google Speech Services packs.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              controller.markUpdateNoticeSeen();
+              Navigator.of(context).push(
+                MotionSpec.slideFadeRoute(const TermsScreen()),
+              );
+            },
+            child: const Text('Read Full Terms'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              controller.markUpdateNoticeSeen();
+            },
+            child: const Text('I Understand'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
