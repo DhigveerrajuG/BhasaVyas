@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -50,6 +51,7 @@ class LocalStorage {
       }
       return legacy;
     } on MissingPluginException {
+      if (kReleaseMode) rethrow;
       return (await _prefs).getString(_kApiKey) ?? '';
     }
   }
@@ -64,6 +66,7 @@ class LocalStorage {
       }
       await (await _prefs).remove(_kApiKey);
     } on MissingPluginException {
+      if (kReleaseMode) rethrow;
       if (trimmed.isEmpty) {
         await (await _prefs).remove(_kApiKey);
       } else {
