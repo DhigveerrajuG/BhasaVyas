@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 
 class TermsScreen extends StatelessWidget {
+  /// Bump this revision whenever Terms, Privacy, or Warnings change so
+  /// existing users see the one-time update notice on their next app launch.
+  static const String currentRevision = '2026-12-27-v1';
+  static const String appVersion =
+      String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
+
   const TermsScreen({super.key});
 
   @override

@@ -32,6 +32,8 @@ class LocalStorage {
   static const _kReminderHour = 'daily_reminder_hour';
   static const _kReminderMinute = 'daily_reminder_minute';
   static const _kRecentWeakTips = 'recent_weak_tips';
+  static const _kLastSeenAppVersion = 'last_seen_app_version';
+  static const _kLastSeenTermsRevision = 'last_seen_terms_revision';
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
@@ -255,6 +257,23 @@ class LocalStorage {
       list.removeRange(0, list.length - 5);
     }
     await prefs.setStringList(_kRecentWeakTips, list);
+  }
+
+  Future<(String?, String?)> getLastSeenNotice() async {
+    final prefs = await _prefs;
+    return (
+      prefs.getString(_kLastSeenAppVersion),
+      prefs.getString(_kLastSeenTermsRevision),
+    );
+  }
+
+  Future<void> saveLastSeenNotice({
+    required String appVersion,
+    required String termsRevision,
+  }) async {
+    final prefs = await _prefs;
+    await prefs.setString(_kLastSeenAppVersion, appVersion);
+    await prefs.setString(_kLastSeenTermsRevision, termsRevision);
   }
 
   Future<DailyLesson?> getCachedDailyLesson({
