@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
@@ -183,6 +184,98 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _showImportBackupDialog(
+    BuildContext context,
+    TutorController controller,
+  ) async {
+    final textController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Import Learning Backup'),
+        content: TextField(
+          controller: textController,
+          maxLines: 6,
+          decoration: const InputDecoration(
+            hintText: 'Paste the JSON backup exported from BhasaVyas...',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Import'),
+          ),
+        ],
+      ),
+    );
+    final raw = textController.text.trim();
+    textController.dispose();
+    if (confirmed != true || raw.isEmpty || !context.mounted) return;
+    try {
+      final count = await controller.importBackupJson(raw);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Backup imported! Restored $count new phrases.'),
+          ),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Invalid backup JSON. Please paste an exported backup.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmDeleteAllData(
+    BuildContext context,
+    TutorController controller,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete All Local Data?'),
+        content: const Text(
+          'This will permanently delete your saved phrases, streaks, chat history, daily reminder, and stored Gemini API key from this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete Everything'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await controller.deleteAllLocalData();
+    _keyController.clear();
+    if (context.mounted) {
+      setState(() {
+        _editingKey = true;
+        _keyStatusMessage = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('All local data deleted.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<TutorController>();
@@ -331,6 +424,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             value: controller.autoSpeak,
             onChanged: (_) => controller.toggleAutoSpeak(),
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.slow_motion_video_rounded),
+            title: const Text('Slow Playback Default (0.75x)'),
+            subtitle: const Text(
+              'Play auto-spoken replies at a slower learner pace',
+            ),
+            value: controller.defaultSlowTts,
+            onChanged: controller.setDefaultSlowTts,
+          ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.mic_rounded),
@@ -439,6 +542,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
             icon: const Icon(Icons.delete_outline_rounded),
             label: const Text('Clear Free Chat History'),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final json = controller.exportBackupJson();
+                    await Clipboard.setData(ClipboardData(text: json));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Learning backup copied to clipboard (API key excluded).',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.upload_file_rounded),
+                  label: const Text('Export Backup'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _showImportBackupDialog(context, controller),
+                  icon: const Icon(Icons.download_for_offline_rounded),
+                  label: const Text('Import Backup'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: theme.colorScheme.error,
+              side: BorderSide(color: theme.colorScheme.error),
+            ),
+            onPressed: () => _confirmDeleteAllData(context, controller),
+            icon: const Icon(Icons.delete_forever_rounded),
+            label: const Text('Delete All Local Data'),
           ),
           const Divider(height: 36),
           Text(

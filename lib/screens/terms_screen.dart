@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class TermsScreen extends StatelessWidget {
   /// Bump this revision whenever Terms, Privacy, or Warnings change so
   /// existing users see the one-time update notice on their next app launch.
-  static const String currentRevision = '2026-12-27-v1';
+  static const String currentRevision = '2026-12-27-v2';
   static const String appVersion =
       String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
 
@@ -56,6 +56,35 @@ class TermsScreen extends StatelessWidget {
             body:
                 '• The 1–10 Pronunciation & Fluency score evaluates transcribed speech for friendly practice and is not a formal language certification.\n'
                 '• Voice playback and recognition require Google Speech Services language data (Kannada, Hindi, Tamil, Malayalam, or Telugu) in Android Settings.',
+          ),
+          _SectionCard(
+            icon: Icons.warning_amber_rounded,
+            color: colorScheme.secondary,
+            title: 'AI Accuracy Disclaimer',
+            body:
+                'Gemini AI translations, grammar explanations, and cultural notes are generated automatically and may occasionally contain errors or unnatural phrasing. Do not rely on BhasaVyas for legal, medical, financial, or official translations.',
+          ),
+          _SectionCard(
+            icon: Icons.family_restroom_rounded,
+            color: colorScheme.primary,
+            title: 'Age Requirement & Supervision',
+            body:
+                'Connecting a personal Google Gemini API key requires meeting Google AI Studio’s minimum age requirement in your region, or using the app under parent/guardian supervision.',
+          ),
+          _SectionCard(
+            icon: Icons.privacy_tip_rounded,
+            color: colorScheme.primary,
+            title: 'App Permissions Disclosure',
+            body:
+                '• Microphone: Used only when you tap to speak for voice practice and pronunciation quizzes.\n'
+                '• Notifications: Used solely for optional local daily study reminders. BhasaVyas never sends marketing or tracking push notifications.',
+          ),
+          _SectionCard(
+            icon: Icons.info_outline_rounded,
+            color: colorScheme.onSurfaceVariant,
+            title: 'No Warranty ("As-Is")',
+            body:
+                'BhasaVyas is provided "as is" without warranties of any kind. AI responses depend on your internet connection, device speech services, and Google Gemini API availability and quotas.',
           ),
           _SectionCard(
             icon: Icons.copyright_rounded,
