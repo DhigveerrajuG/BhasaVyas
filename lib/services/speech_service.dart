@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -121,10 +122,10 @@ class SpeechService {
 
     final effectiveLocale = _resolveLocale(localeId);
     await _stt.listen(
-      localeId: effectiveLocale,
-      listenFor: const Duration(seconds: 30),
-      pauseFor: const Duration(seconds: 3),
       listenOptions: SpeechListenOptions(
+        localeId: effectiveLocale,
+        listenFor: const Duration(seconds: 30),
+        pauseFor: const Duration(seconds: 3),
         listenMode: ListenMode.dictation,
         partialResults: true,
         cancelOnError: false,
@@ -188,7 +189,11 @@ class SpeechService {
   }
 
   Future<void> stopSpeaking() async {
-    await _tts.stop();
+    try {
+      await _tts.stop();
+    } on MissingPluginException {
+      // Ignore when running in headless tests without platform TTS.
+    }
   }
 
   void dispose() {

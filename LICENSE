@@ -1,7 +1,37 @@
+BhasaVyas Software License Agreement
 Copyright (c) 2026 Dhigveerraju G. All rights reserved.
 
-This software, its source code, branding ("BhasaVyas"), assets, and compiled Android packages (APK/AAB) are the exclusive property of Dhigveerraju G.
+1. Ownership
+This software ("BhasaVyas"), including its source code, UI design, branding,
+documentation, assets, and compiled Android packages (APK/AAB), is the
+exclusive intellectual property of Dhigveerraju G.
 
-Permission is granted solely to download and install official releases from https://bhasavyas.vercel.app/ or https://github.com/DhigveerrajuG/BhasaVyas/releases for personal, non-commercial use.
+2. Permitted Personal Use
+Permission is granted solely to download and install official releases from
+https://bhasavyas.vercel.app/ or https://github.com/DhigveerrajuG/BhasaVyas/releases
+for your personal, non-commercial educational use.
 
-Without prior written permission from the copyright holder, you may not copy, modify, redistribute, republish, sublicense, or sell this software or any derivative works, in whole or in part.
+3. Restrictions
+Without prior written permission from the copyright holder, you may not:
+- Copy, modify, fork for redistribution, republish, sublicense, or sell this
+  software or any derivative works, in whole or in part.
+- Redistribute compiled binaries (APK/AAB) on third-party app stores or
+  unofficial mirror websites.
+- Remove or alter any copyright, ownership, or attribution notices.
+
+4. Third-Party Services & User Responsibilities
+BhasaVyas connects directly from your device to Google's Gemini API using your
+own API key. Use of the Gemini API is subject to Google's Terms of Service and
+Privacy Policy. You are solely responsible for securing your API key and any
+usage or billing incurred under it.
+
+5. Disclaimer of Warranty
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+
+6. Limitation of Liability
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING
+FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
