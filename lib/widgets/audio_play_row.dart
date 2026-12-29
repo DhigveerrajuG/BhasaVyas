@@ -18,8 +18,9 @@ class AudioPlayRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<TutorController>();
-    final isNormal =
-        controller.activeSpeakingId == messageId && !controller.isSlowSpeaking;
+    final defaultSlow = controller.defaultSlowTts;
+    final isPrimaryPlaying = controller.activeSpeakingId == messageId &&
+        controller.isSlowSpeaking == defaultSlow;
     final isSlow =
         controller.activeSpeakingId == messageId && controller.isSlowSpeaking;
 
@@ -32,14 +33,14 @@ class AudioPlayRow extends StatelessWidget {
             controller.speakMessage(
               messageId: messageId,
               text: text,
-              slow: false,
+              slow: defaultSlow,
             );
           },
           icon: Icon(
-            isNormal ? Icons.stop_rounded : Icons.volume_up_rounded,
+            isPrimaryPlaying ? Icons.stop_rounded : Icons.volume_up_rounded,
             size: 18,
           ),
-          label: Text(isNormal ? 'Stop' : 'Listen'),
+          label: Text(isPrimaryPlaying ? 'Stop' : 'Listen'),
         ),
         TextButton.icon(
           onPressed: () {
