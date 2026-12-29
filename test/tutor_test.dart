@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:bheeshma/data/local_storage.dart';
 import 'package:bheeshma/data/offline_phrases.dart';
 import 'package:bheeshma/data/roleplay_scenarios.dart';
 import 'package:bheeshma/models/tutor_types.dart';
@@ -94,5 +97,87 @@ void main() {
     final missed = secondReview.recordReview(remembered: false);
     expect(missed.repetitions, 0);
     expect(missed.intervalDays, 1);
+  });
+
+  group('Backup, Slow TTS, and Delete All Local Data', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
+    test('exportBackupJson excludes API key and importBackupJson restores progress', () async {
+      final storage = LocalStorage();
+      await storage.setApiKey('AQ.secret_test_key');
+      final controller = TutorController(storage: storage);
+      await controller.init();
+
+      await controller.setLanguage(TutorLanguage.tamil);
+      await controller.setProficiencyLevel(ProficiencyLevel.intermediate);
+      await controller.setDefaultSlowTts(true);
+      await controller.toggleSavedPhrase(
+        nativeScript: 'வணக்கம்',
+        transliteration: 'Vanakkam',
+        meaning: 'Hello',
+      );
+      await controller.recordPracticeToday();
+
+      final exported = controller.exportBackupJson();
+      expect(exported.contains('AQ.secret_test_key'), isFalse);
+
+      final decoded = jsonDecode(exported) as Map<String, dynamic>;
+      expect(decoded['language'], 'tamil');
+      expect(decoded['level'], 'intermediate');
+      expect(decoded['streakCount'], 1);
+
+      final restoredController = TutorController(storage: LocalStorage());
+      SharedPreferences.setMockInitialValues({});
+      await restoredController.init();
+      final count = await restoredController.importBackupJson(exported);
+      expect(count, 1);
+      expect(restoredController.language, TutorLanguage.tamil);
+      expect(restoredController.level, ProficiencyLevel.intermediate);
+      expect(restoredController.streakCount, 1);
+      expect(restoredController.savedPhrases.length, 1);
+
+      // Re-importing the same backup does not duplicate existing phrases.
+      final duplicateCount = await restoredController.importBackupJson(exported);
+      expect(duplicateCount, 0);
+      expect(restoredController.savedPhrases.length, 1);
+    });
+
+    test('importBackupJson rejects oversized or invalid JSON', () async {
+      final controller = TutorController(storage: LocalStorage());
+      await controller.init();
+
+      expect(
+        () => controller.importBackupJson('not json'),
+        throwsFormatException,
+      );
+      final oversized = '{"language":"${'a' * (513 * 1024)}"}';
+      expect(
+        () => controller.importBackupJson(oversized),
+        throwsFormatException,
+      );
+    });
+
+    test('deleteAllLocalData resets controller state and storage', () async {
+      final storage = LocalStorage();
+      final controller = TutorController(storage: storage);
+      await controller.init();
+      await controller.setDefaultSlowTts(true);
+      await controller.toggleSavedPhrase(
+        nativeScript: 'ನಮಸ್ಕಾರ',
+        transliteration: 'Namaskara',
+        meaning: 'Hello',
+      );
+      await controller.recordPracticeToday();
+
+      await controller.deleteAllLocalData();
+
+      expect(controller.savedPhrases, isEmpty);
+      expect(controller.streakCount, 0);
+      expect(controller.defaultSlowTts, isFalse);
+      expect(await storage.getDefaultSlowTts(), isFalse);
+      expect(await storage.getSavedPhrases(), isEmpty);
+    });
   });
 }
