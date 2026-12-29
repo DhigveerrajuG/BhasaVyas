@@ -561,6 +561,9 @@ $openMeaning''',
 
   /// Restores learning progress from a JSON backup exported by [exportBackupJson].
   Future<int> importBackupJson(String rawJson) async {
+    if (rawJson.length > 512 * 1024) {
+      throw const FormatException('Backup exceeds 512 KB size limit.');
+    }
     final decoded = jsonDecode(rawJson);
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Invalid backup format.');
@@ -581,11 +584,50 @@ $openMeaning''',
       );
       await _storage.setLevel(_level);
     }
+
+    final dateRegex = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+    final streakRaw = decoded['streakCount'];
+    final lastDateRaw = decoded['lastPracticeDate'];
+    if (streakRaw is int && streakRaw > _streakCount) {
+      _streakCount = streakRaw.clamp(0, 36500);
+      if (lastDateRaw is String && dateRegex.hasMatch(lastDateRaw)) {
+        _lastPracticeDate = lastDateRaw;
+      }
+    }
+
+    final datesRaw = decoded['practiceDates'];
+    if (datesRaw is List) {
+      for (final d in datesRaw.take(60)) {
+        if (d is String && dateRegex.hasMatch(d) && !_practiceDates.contains(d)) {
+          _practiceDates.add(d);
+        }
+      }
+      if (_practiceDates.length > 60) {
+        _practiceDates.removeRange(0, _practiceDates.length - 60);
+      }
+    }
+
+    final scoresRaw = decoded['pronunciationScores'];
+    if (scoresRaw is List && _pronunciationScores.isEmpty) {
+      for (final s in scoresRaw.take(20)) {
+        if (s is int) {
+          _pronunciationScores.add(s.clamp(1, 10));
+        }
+      }
+    }
+
+    await _storage.restoreProgress(
+      streakCount: _streakCount,
+      lastPracticeDate: _lastPracticeDate,
+      practiceDates: _practiceDates,
+      pronunciationScores: _pronunciationScores,
+    );
+
     final phrasesRaw = decoded['savedPhrases'];
     var restoredCount = 0;
     if (phrasesRaw is List) {
       final existingIds = _savedPhrases.map((p) => p.id).toSet();
-      for (final item in phrasesRaw) {
+      for (final item in phrasesRaw.take(500)) {
         if (item is Map) {
           final phrase = SavedPhrase.fromJson(Map<String, dynamic>.from(item));
           if (!existingIds.contains(phrase.id)) {

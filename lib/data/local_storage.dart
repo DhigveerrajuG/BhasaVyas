@@ -227,6 +227,30 @@ class LocalStorage {
     await prefs.setStringList(_kPronunciationScores, list);
   }
 
+  Future<void> restoreProgress({
+    int? streakCount,
+    String? lastPracticeDate,
+    List<String>? practiceDates,
+    List<int>? pronunciationScores,
+  }) async {
+    final prefs = await _prefs;
+    if (streakCount != null) {
+      await prefs.setInt(_kStreakCount, streakCount);
+    }
+    if (lastPracticeDate != null) {
+      await prefs.setString(_kLastPracticeDate, lastPracticeDate);
+    }
+    if (practiceDates != null) {
+      await prefs.setStringList(_kPracticeDates, practiceDates);
+    }
+    if (pronunciationScores != null) {
+      await prefs.setStringList(
+        _kPronunciationScores,
+        pronunciationScores.map((s) => s.toString()).toList(),
+      );
+    }
+  }
+
   Future<bool> getReminderEnabled() async =>
       (await _prefs).getBool(_kReminderEnabled) ?? false;
 
