@@ -149,7 +149,7 @@ STRICT RULES (NEVER BREAK THESE):
     final promptText = isVoiceMessage
         ? '''
 The learner spoke this via microphone (transcribed speech): "$userText"
-(Note: They may speak in ${language.displayName}, Kanglish/Hinglish, or English.)
+(Note: They may speak in ${language.displayName}, romanized ${language.displayName}, or English.)
 
 Respond in JSON with this exact schema:
 {
