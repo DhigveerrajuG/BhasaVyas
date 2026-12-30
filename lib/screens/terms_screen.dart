@@ -3,9 +3,17 @@ import 'package:flutter/material.dart';
 class TermsScreen extends StatelessWidget {
   /// Bump this revision whenever Terms, Privacy, or Warnings change so
   /// existing users see the one-time update notice on their next app launch.
-  static const String currentRevision = '2026-12-27-v2';
+  static const String currentRevision = '2026-12-30-v1';
   static const String appVersion =
       String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
+
+  static const List<String> latestReleaseChanges = [
+    'Added JSON Backup Export & Import in Settings (restores phrases, streaks & history; excludes API key).',
+    'Added Slow Playback Default (0.75x) toggle and Delete All Local Data option in Settings.',
+    'Hardened Android security with HTTPS-only network config and R8 code/resource shrinking.',
+    'Updated Terms, Privacy & Precautions with AI accuracy, age requirement, permissions & warranty notices.',
+    'Fixed speech recognition deprecations and expanded unit test coverage.',
+  ];
 
   const TermsScreen({super.key});
 

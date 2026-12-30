@@ -37,43 +37,92 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        icon: Icon(
-          Icons.campaign_rounded,
-          color: Theme.of(ctx).colorScheme.primary,
-          size: 32,
-        ),
-        title: const Text('App & Terms Notice (v${TermsScreen.appVersion})'),
-        content: const SingleChildScrollView(
-          child: Text(
-            'Welcome to the latest update of BhasaVyas!\n\n'
-            'Important reminders & updated terms:\n'
-            '• Google Gemini AI: Your prompts & voice transcripts are sent to Google’s Gemini API using your personal key under Google’s Terms & Privacy Policy.\n'
-            '• Official Sources Only: Download updates exclusively from bhasavyas.vercel.app or official GitHub Releases.\n'
-            '• Local Data Safety: Your API key is encrypted on-device, and uninstalling removes local progress.\n'
-            '• Voice & Scoring: Pronunciation scores (1–10) are for practice guidance; regional voices require Google Speech Services packs.',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              controller.markUpdateNoticeSeen();
-              Navigator.of(context).push(
-                MotionSpec.slideFadeRoute(const TermsScreen()),
-              );
-            },
-            child: const Text('Read Full Terms'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              controller.markUpdateNoticeSeen();
-            },
-            child: const Text('I Understand'),
-          ),
-        ],
-      ),
+      builder: (ctx) {
+        var acceptedTerms = false;
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final theme = Theme.of(ctx);
+            return AlertDialog(
+              icon: Icon(
+                Icons.campaign_rounded,
+                color: theme.colorScheme.primary,
+                size: 32,
+              ),
+              title: const Text('Update & Terms Notice (v${TermsScreen.appVersion})'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "What's New & Fixed in This Update",
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    ...TermsScreen.latestReleaseChanges.map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          '• $item',
+                          style: theme.textTheme.bodySmall?.copyWith(height: 1.35),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 20),
+                    Text(
+                      'Terms, Conditions & Precautions',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '• Google Gemini AI: Prompts & voice transcripts are sent to Google’s Gemini API using your personal key under Google’s Terms & Privacy Policy.\n'
+                      '• Official Sources Only: Download updates exclusively from bhasavyas.vercel.app or official GitHub Releases.\n'
+                      '• Local Data Safety: Your API key is encrypted on-device, and uninstalling removes local progress.\n'
+                      '• AI Accuracy & Voice Packs: Translations/scores (1–10) are for practice only; regional voices require Google Speech Services packs.',
+                      style: theme.textTheme.bodySmall?.copyWith(height: 1.35),
+                    ),
+                    const SizedBox(height: 8),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      dense: true,
+                      value: acceptedTerms,
+                      onChanged: (val) =>
+                          setDialogState(() => acceptedTerms = val ?? false),
+                      title: const Text(
+                        'I have read and agree to the Terms & Conditions and Precautions.',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MotionSpec.slideFadeRoute(const TermsScreen()),
+                    );
+                  },
+                  child: const Text('Read Full Terms'),
+                ),
+                FilledButton(
+                  onPressed: acceptedTerms
+                      ? () {
+                          Navigator.of(ctx).pop();
+                          controller.markUpdateNoticeSeen();
+                        }
+                      : null,
+                  child: const Text('Continue'),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 

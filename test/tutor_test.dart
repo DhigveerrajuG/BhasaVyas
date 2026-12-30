@@ -74,6 +74,34 @@ void main() {
     expect(find.text('Continue'), findsOneWidget);
   });
 
+  testWidgets('OnboardingScreen requires Terms checkbox before continuing', (tester) async {
+    final controller = TutorController();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: controller,
+        child: const MaterialApp(home: OnboardingScreen()),
+      ),
+    );
+
+    await tester.scrollUntilVisible(find.text('Continue'), 200);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    final skipFinder = find.widgetWithText(
+      TextButton,
+      'Skip for now (Explore Offline Phrasebook)',
+    );
+    await tester.ensureVisible(skipFinder);
+    expect(tester.widget<TextButton>(skipFinder).onPressed, isNull);
+
+    final checkboxFinder = find.byType(CheckboxListTile);
+    await tester.ensureVisible(checkboxFinder);
+    await tester.tap(checkboxFinder);
+    await tester.pump();
+
+    expect(tester.widget<TextButton>(skipFinder).onPressed, isNotNull);
+  });
+
   test('SavedPhrase SM-2 spaced repetition updates intervals', () {
     final phrase = SavedPhrase(
       id: '1',
