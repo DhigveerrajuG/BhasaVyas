@@ -19,7 +19,7 @@
 
 - **4-Tab Learning Hub:** **Today** (streak, 7-day progress, adaptive review prompt), **Tutor** (free chat & translation), **Practice** (daily lessons & city-adapted roleplays), and **Phrasebook** (SM-2 flashcards, saved bookmarks, and offline survival phrases).
 - **Voice-First Practice:** Tap-to-Speak with live waveform, `1–10` pronunciation feedback, `1.0x` / `0.75x` slow playback, and 3-line teaching cards.
-- **Security & Privacy:** Encrypted Gemini API key storage (`flutter_secure_storage`), `android:allowBackup="false"`, lifecycle audio pause, offline detection, and no accounts or tracking.
+- **Security & Privacy:** Encrypted Gemini API key storage (`flutter_secure_storage`), `android:allowBackup="false"`, HTTPS-only `network_security_config.xml`, R8/ProGuard shrinking, JSON backup export/import (API key excluded), and no accounts or tracking.
 
 ---
 
@@ -34,7 +34,7 @@ flutter test
 flutter run
 ```
 
-To publish a new versioned release (`APK` + split ABIs + `.aab`), push a `v*` tag (`git tag v3.2.0 && git push origin v3.2.0`).
+To publish a new versioned release (`APK` + split ABIs + `.aab` + `SHA256SUMS.txt`), push a `v*` tag (`git tag v3.4.0 && git push origin v3.4.0`).
 
 ---
 

@@ -2,6 +2,17 @@
 
 All notable updates to **BhasaVyas** from initial release to the latest build.
 
+## [3.4.0] — Terms Acceptance Gate, Release Notes Dialog & Automated Release Assets
+- **Required Terms & Precautions Checkbox:** Added a mandatory Terms & Precautions agreement checkbox on first-time onboarding and on post-update notices.
+- **Post-Update "What's New" Dialog:** Displays a concise list of changes and fixes in the new version alongside Terms & Precautions once after each update.
+- **CI Release Asset Fix:** Fixed `release-assets` subfolder paths in `.github/workflows/android-apk.yml` so tagged releases automatically attach all APKs, AAB, `SHA256SUMS.txt`, and update `latest`.
+
+## [3.3.0] — Security Hardening, Backup Export/Import & Speech Cleanup
+- **Backup & Data Controls:** Added JSON Backup Export/Import in Settings (restores saved phrases, streaks, and scores; excludes API key) with a 512 KB cap, Slow Playback Default (`0.75x`) toggle, and Delete All Local Data option.
+- **App & CI Security:** Added `network_security_config.xml` (HTTPS-only), R8/ProGuard shrinking & obfuscation (`proguard-rules.pro`), `SHA256SUMS.txt` checksum generation, Dependabot config, `SECURITY.md`, and SHA-pinned GitHub Actions.
+- **Website Hardening (`bhasavyas.vercel.app`):** Extracted inline JS to `docs/app.js`, tightened CSP (`script-src 'self'`), added `SHA256SUMS.txt` verification link, and added security headers in `docs/vercel.json`.
+- **Code Quality & Tests:** Resolved `speech_to_text` deprecations, updated `LICENSE`, and expanded unit tests for backup, slow TTS, and data reset.
+
 ## [3.2.0] — Android Lifecycle Hardening, Encrypted Key Storage, Terms & Split Builds
 - **Encrypted API Key Storage:** Migrated `gemini_api_key` from plain `SharedPreferences` to `flutter_secure_storage` (Android Keystore / iOS Keychain) with automatic 1-time upgrade migration.
 - **Android Native Polish:** Added `AppLifecycleState` audio pause/stop on background/calls, `PopScope` back-button tab navigation, proactive `connectivity_plus` offline banner, and OEM battery optimization helper in Settings.
