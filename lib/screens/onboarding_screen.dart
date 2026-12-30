@@ -17,6 +17,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final TextEditingController _keyController = TextEditingController();
   bool _obscure = true;
   bool _verifying = false;
+  bool _acceptedTerms = false;
   String? _error;
 
   @override
@@ -262,9 +263,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          dense: true,
+          value: _acceptedTerms,
+          onChanged: _verifying
+              ? null
+              : (val) => setState(() => _acceptedTerms = val ?? false),
+          title: const Text(
+            'I agree to the Terms & Conditions, Privacy Policy, and Precautions.',
+          ),
+        ),
+        if (!_acceptedTerms)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Please check the box above to continue.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        const SizedBox(height: 6),
         FilledButton(
-          onPressed: _verifying ? null : () => _finishWithKey(controller),
+          onPressed: (_verifying || !_acceptedTerms)
+              ? null
+              : () => _finishWithKey(controller),
           child: _verifying
               ? const SizedBox(
                   width: 18,
@@ -278,7 +305,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
         const SizedBox(height: 10),
         TextButton(
-          onPressed: _verifying ? null : controller.completeOnboarding,
+          onPressed: (_verifying || !_acceptedTerms)
+              ? null
+              : controller.completeOnboarding,
           child: const Text('Skip for now (Explore Offline Phrasebook)'),
         ),
         const SizedBox(height: 8),
